@@ -8,6 +8,7 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: string;
+  tv?: number;
 }
 
 @Injectable()
@@ -38,11 +39,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
         preferred_city: true,
         budget_tier: true,
         is_verified: true,
+        bio: true,
+        interests: true,
+        default_budget: true,
+        currency: true,
+        unit_system: true,
+        notify_prefs: true,
+        created_at: true,
+        token_version: true,
       },
     });
     if (!user) {
       throw new UnauthorizedException('User session is no longer valid');
     }
-    return user;
+    if ((payload.tv ?? 0) !== user.token_version) {
+      throw new UnauthorizedException('This session was signed out. Please log in again.');
+    }
+    const { token_version: _tokenVersion, ...safeUser } = user;
+    return safeUser;
   }
 }

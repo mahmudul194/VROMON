@@ -504,107 +504,135 @@ export default function DestinationDetailPage() {
           </section>
         </div>
 
-        {/* Sticky Right Curated Package Sidebar */}
-        <aside className="lg:col-span-4">
-          <div className="sticky top-24 space-y-5 rounded-[26px] bg-gradient-to-br from-[#235425] via-[#2F6B2F] to-[#145219] p-6 text-white shadow-[0_22px_55px_-16px_rgba(20,82,25,0.45)]">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#FFCB3D]">
-                Curated Package
-              </span>
-              <span className="rounded-full bg-white/15 px-3 py-1 text-[14px] font-bold text-white">
-                {budgetCheck.feasibility_status}
-              </span>
-            </div>
+        {/* Sticky Right Curated Package Sidebar (Stitch #17 White Package Card) */}
+        <aside className="space-y-5 lg:col-span-4">
+          <div className="sticky top-24 space-y-5">
+            <div className="space-y-5 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                    Curated Package
+                  </span>
+                  <h2 className="mt-1 text-[22px] font-bold text-[#1F2A1F]">{dest.name} Escape</h2>
+                </div>
+                <FeasibilityBadge status={budgetCheck.feasibility_status} />
+              </div>
 
-            <div>
-              <p className="text-[14px] text-[#D5E6CF]">Estimated Group Total</p>
-              <p className="mt-0.5 text-4xl font-black tracking-tight text-white">
-                ৳{budgetCheck.cost_breakdown.total_cost.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[14px] text-[#E5F0E0]">
-                From {startingCity} via {optimalTransport.mode} • {timeCheck.usable_hours}h at destination
-              </p>
-            </div>
-
-            {/* Interactive Controls inside Sidebar */}
-            <div className="space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 text-[14px]">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-semibold text-[#E5F0E0]">
-                  <Wallet className="h-3.5 w-3.5 text-[#FFCB3D]" /> Your Budget
+              <Link
+                href={`/itinerary?destId=${dest.destination_id}&days=${days}&usable=${timeCheck.usable_hours}&totalCost=${budgetCheck.cost_breakdown.total_cost}&status=${encodeURIComponent(budgetCheck.feasibility_status)}&score=${compositeScore}&budget=${budget}&travelers=${travelers}&month=${month}&city=${encodeURIComponent(startingCity)}`}
+                className="flex h-12 w-full items-center justify-between rounded-full bg-[#2F6B2F] pl-6 pr-2 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#145219]"
+              >
+                <span>Build Day-by-Day Plan</span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
                 </span>
-                <span className="font-extrabold text-white">৳{budget.toLocaleString()}</span>
+              </Link>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href={`/compare?ids=${dest.destination_id}&budget=${budget}&travelers=${travelers}&days=${days}&month=${month}&city=${encodeURIComponent(startingCity)}`}
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] text-[14px] font-semibold text-[#1F2A1F] hover:bg-[#EAF7E6]"
+                >
+                  <GitCompare className="h-4 w-4 text-[#2F6B2F]" />
+                  <span>Compare</span>
+                </Link>
+                <Link
+                  href="/plan"
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] text-[14px] font-semibold text-[#1F2A1F] hover:bg-[#EAF7E6]"
+                >
+                  <Compass className="h-4 w-4 text-[#2F6B2F]" />
+                  <span>Re-Plan</span>
+                </Link>
               </div>
-              <input
-                type="range"
-                min={2000}
-                max={80000}
-                step={500}
-                value={budget}
-                onChange={(e) => setBudget(Number(e.target.value))}
-                className="w-full cursor-pointer accent-[#FFCB3D]"
-              />
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <div>
-                  <label className="mb-1 flex items-center gap-1 text-[14px] font-bold uppercase text-[#D5E6CF]">
-                    <Calendar className="h-3 w-3" /> Days
-                  </label>
-                  <select
-                    value={days}
-                    onChange={(e) => setDays(Number(e.target.value))}
-                    className="h-9 w-full rounded-xl bg-[#145219] px-2.5 text-[14px] font-bold text-white focus:outline-none"
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7, 10].map((d) => (
-                      <option key={d} value={d}>
-                        {d} day{d > 1 ? 's' : ''}
-                      </option>
-                    ))}
-                  </select>
+              <div className="space-y-3 rounded-2xl bg-[#EEF5EC] p-4 text-[14px]">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[#557945]">Estimated Total</span>
+                  <span className="text-[28px] font-extrabold leading-none text-[#1F2A1F]">
+                    ৳{budgetCheck.cost_breakdown.total_cost.toLocaleString()}
+                  </span>
                 </div>
+                <div className="flex items-center justify-between text-[#41493E]">
+                  <span>Configured for</span>
+                  <strong className="text-[#1F2A1F]">
+                    {travelers} adult{travelers > 1 ? 's' : ''} • {days} day{days > 1 ? 's' : ''}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between text-[#41493E]">
+                  <span>Your budget ceiling</span>
+                  <strong className="text-[#1F2A1F]">৳{budget.toLocaleString()}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={2000}
+                  max={80000}
+                  step={500}
+                  value={budget}
+                  onChange={(e) => setBudget(Number(e.target.value))}
+                  aria-label="Adjust package budget ceiling"
+                  className="w-full cursor-pointer accent-[#2F6B2F]"
+                />
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label className="mb-1 flex items-center gap-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                      <Calendar className="h-3.5 w-3.5" /> Days
+                    </label>
+                    <select
+                      value={days}
+                      onChange={(e) => setDays(Number(e.target.value))}
+                      className="h-9 w-full rounded-xl border border-[#D5E6CF] bg-white px-2.5 text-[14px] font-semibold text-[#1F2A1F] focus:outline-none"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 10].map((d) => (
+                        <option key={d} value={d}>
+                          {d} day{d > 1 ? 's' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 flex items-center gap-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                      <Users className="h-3.5 w-3.5" /> Travelers
+                    </label>
+                    <select
+                      value={travelers}
+                      onChange={(e) => setTravelers(Number(e.target.value))}
+                      className="h-9 w-full rounded-xl border border-[#D5E6CF] bg-white px-2.5 text-[14px] font-semibold text-[#1F2A1F] focus:outline-none"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 8].map((t) => (
+                        <option key={t} value={t}>
+                          {t} {t === 1 ? 'guest' : 'guests'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
 
-                <div>
-                  <label className="mb-1 flex items-center gap-1 text-[14px] font-bold uppercase text-[#D5E6CF]">
-                    <Users className="h-3 w-3" /> Travelers
-                  </label>
-                  <select
-                    value={travelers}
-                    onChange={(e) => setTravelers(Number(e.target.value))}
-                    className="h-9 w-full rounded-xl bg-[#145219] px-2.5 text-[14px] font-bold text-white focus:outline-none"
-                  >
-                    {[1, 2, 3, 4, 5, 6, 8].map((t) => (
-                      <option key={t} value={t}>
-                        {t} {t === 1 ? 'guest' : 'guests'}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="rounded-2xl bg-[#FFF6D6] p-4 text-[14px] text-[#41493E]">
+                <p className="font-bold text-[#7A5A00]">Optimal Transit from {startingCity}</p>
+                <p className="mt-1">
+                  {optimalTransport.mode} • {optimalTransport.travel_hours} hrs one-way (৳
+                  {optimalTransport.fare_per_person}/person) • {timeCheck.usable_hours}h usable
+                  daylight at destination.
+                </p>
               </div>
             </div>
 
-            <div className="space-y-2 text-[14px] text-[#E5F0E0]">
+            <div className="space-y-2.5 rounded-[24px] border border-[#D5E6CF] bg-white p-5 shadow-sm text-[14px] text-[#41493E]">
+              <p className="text-[15px] font-bold text-[#1F2A1F]">Quick Explorer Tips</p>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FFCB3D]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2F6B2F]" />
                 <span>Grounded strictly to database attractions</span>
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-[#FFCB3D]" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#2F6B2F]" />
                 <span>Includes 10% emergency contingency buffer</span>
               </div>
               <div className="flex items-center gap-2">
-                <Compass className="h-4 w-4 shrink-0 text-[#FFCB3D]" />
+                <Compass className="h-4 w-4 shrink-0 text-[#2F6B2F]" />
                 <span>Shareable 30-day public link &amp; PDF export</span>
               </div>
             </div>
-
-            <Link
-              href={`/itinerary?destId=${dest.destination_id}&days=${days}&usable=${timeCheck.usable_hours}&totalCost=${budgetCheck.cost_breakdown.total_cost}&status=${encodeURIComponent(budgetCheck.feasibility_status)}&score=${compositeScore}&budget=${budget}&travelers=${travelers}&month=${month}&city=${encodeURIComponent(startingCity)}`}
-              className="flex h-12 w-full items-center justify-between rounded-full bg-[#FFCB3D] pl-6 pr-2.5 text-[14px] font-extrabold text-[#1F2A1F] shadow-md transition hover:brightness-95"
-            >
-              <span>Build Day-by-Day Plan</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1F2A1F] text-white">
-                <ArrowRight className="h-4 w-4" />
-              </span>
-            </Link>
           </div>
         </aside>
       </div>

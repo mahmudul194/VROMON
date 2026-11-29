@@ -168,7 +168,7 @@ async function main() {
     `Parsed Excel: ${destRows.length} destinations, ${attrRows.length} attractions, ${transRows.length} transports, ${monthRows.length} monthly conditions.`,
   );
 
-  // Seed pre-provisioned System Admin, Lead Admin, and Demo Traveler accounts
+  // Seed the pre-provisioned System Admin and a Demo Traveler account
   const adminPasswordHash = await bcrypt.hash('VromonAdmin2026!', 10);
   await prisma.user.upsert({
     where: { email: 'admin@vromon.bd' },
@@ -176,19 +176,6 @@ async function main() {
     create: {
       email: 'admin@vromon.bd',
       name: 'VROMON System Admin',
-      password_hash: adminPasswordHash,
-      role: UserRole.ADMIN,
-      is_verified: true,
-      preferred_city: 'Dhaka',
-    },
-  });
-
-  await prisma.user.upsert({
-    where: { email: 'mahmudulhaquerifat@gmail.com' },
-    update: { role: UserRole.ADMIN, is_verified: true },
-    create: {
-      email: 'mahmudulhaquerifat@gmail.com',
-      name: 'Md. Mahmudul Hoque Rifat',
       password_hash: adminPasswordHash,
       role: UserRole.ADMIN,
       is_verified: true,

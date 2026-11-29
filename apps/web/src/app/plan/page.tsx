@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Calendar,
+  ChevronRight,
+  Clock,
   Compass,
   Landmark,
   MapPin,
@@ -71,7 +73,18 @@ const VIBES = [
   { label: 'Local Street Food', keyword: 'authentic local food and street cuisine', icon: Utensils },
 ];
 
-const PRESET_SCENARIOS = [
+interface SearchPreset {
+  title: string;
+  subtitle: string;
+  wishes: string;
+  budget: number;
+  travelers: number;
+  days: number;
+  month: number;
+  city: string;
+}
+
+const PRESET_SCENARIOS: SearchPreset[] = [
   {
     title: 'Khulna Food & Heritage',
     subtitle: '2 travelers • 2 days • ৳10,000',
@@ -109,26 +122,36 @@ export default function PlanPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [wishes, setWishes] = useState('');
-  const [budget, setBudget] = useState(10000);
+  const [budget, setBudget] = useState(15000);
   const [travelers, setTravelers] = useState(2);
-  const [days, setDays] = useState(2);
+  const [days, setDays] = useState(3);
   const [travelMonth, setTravelMonth] = useState(12);
   const [startingCity, setStartingCity] = useState('Dhaka');
   const [hasHoliday, setHasHoliday] = useState(false);
 
   const [destinations, setDestinations] = useState<any[]>([]);
+  const [recentSearches, setRecentSearches] = useState<SearchPreset[]>([]);
   const [activeDivision, setActiveDivision] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     if (!user) return;
     if (user.preferred_city) setStartingCity(user.preferred_city);
-    if (user.budget_tier === 'Low') setBudget(8000);
+    if (user.default_budget) setBudget(user.default_budget);
+    else if (user.budget_tier === 'Low') setBudget(8000);
     else if (user.budget_tier === 'Medium') setBudget(15000);
     else if (user.budget_tier === 'High') setBudget(30000);
   }, [user]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = JSON.parse(localStorage.getItem('vromon_recent_searches') || '[]');
+        if (Array.isArray(stored)) setRecentSearches(stored.slice(0, 4));
+      } catch {
+        // ignore storage errors
+      }
+    }
     apiFetch<any[]>('/destinations')
       .then(setDestinations)
       .catch(() => {});
@@ -157,7 +180,7 @@ export default function PlanPage() {
     });
   };
 
-  const applyPreset = (p: (typeof PRESET_SCENARIOS)[number]) => {
+  const applyPreset = (p: SearchPreset) => {
     setWishes(p.wishes);
     setBudget(p.budget);
     setTravelers(p.travelers);
@@ -166,12 +189,42 @@ export default function PlanPage() {
     setStartingCity(p.city);
   };
 
+  const resetAll = () => {
+    setWishes('');
+    setBudget(user?.default_budget || 15000);
+    setTravelers(2);
+    setDays(3);
+    setTravelMonth(12);
+    setStartingCity(user?.preferred_city || 'Dhaka');
+    setHasHoliday(false);
+  };
+
   const handlePlan = (e: React.FormEvent) => {
     e.preventDefault();
     const activeMonthLabel = MONTHS.find((m) => m.num === travelMonth)?.full || 'December';
     const finalWishes =
       wishes.trim() ||
       `Best places in Bangladesh for ${travelers} traveler${travelers > 1 ? 's' : ''} over ${days} day${days > 1 ? 's' : ''} in ${activeMonthLabel} under ${budget} BDT`;
+
+    if (typeof window !== 'undefined') {
+      try {
+        const entry: SearchPreset = {
+          title: finalWishes.slice(0, 42) + (finalWishes.length > 42 ? '...' : ''),
+          subtitle: `${days}d • ${travelers}p • ৳${budget.toLocaleString()}`,
+          wishes: finalWishes,
+          budget,
+          travelers,
+          days,
+          month: travelMonth,
+          city: startingCity,
+        };
+        const updated = [entry, ...recentSearches.filter((r) => r.wishes !== finalWishes)].slice(0, 4);
+        localStorage.setItem('vromon_recent_searches', JSON.stringify(updated));
+      } catch {
+        // ignore quota errors
+      }
+    }
+
     const params = new URLSearchParams({
       wishes: finalWishes,
       budget: String(budget),
@@ -184,6 +237,14 @@ export default function PlanPage() {
     router.push(`/results?${params.toString()}`);
   };
 
+  const trendingPicks = useMemo(() => {
+    const targets = ['Sajek Valley', 'Sreemangal', 'Sundarbans', "Cox's Bazar"];
+    const matches = destinations.filter((d) =>
+      targets.some((t) => d.name.toLowerCase().includes(t.toLowerCase())),
+    );
+    return (matches.length >= 3 ? matches : destinations).slice(0, 3);
+  }, [destinations]);
+
   const filtered = destinations.filter((d) => {
     const matchDiv = activeDivision === 'All' || d.division === activeDivision;
     const matchSearch =
@@ -195,243 +256,288 @@ export default function PlanPage() {
   });
 
   const activeMonthName = MONTHS.find((m) => m.num === travelMonth)?.full || 'December';
+  const sidebarList = recentSearches.length > 0 ? recentSearches : PRESET_SCENARIOS;
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-12 px-4 py-8 sm:px-6 lg:px-8">
-      {/* Stitch 07_plan Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eaf7e6] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#2F6B2F]">
-            <Sparkles className="h-3.5 w-3.5" />
-            AI Trip Feasibility Studio
+    <div className="mx-auto max-w-[1280px] space-y-10 px-4 py-8 sm:px-6 lg:px-10">
+      {/* Stitch #14 Top Status Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-full bg-white/90 px-5 py-3 shadow-soft backdrop-blur">
+        <div className="flex items-center gap-2.5 text-[14px] font-medium text-[#1F2A1F]">
+          <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#FFCB3D]" />
+          <span>
+            VROMON Feasibility Engine • Verified fares &amp; climate conditions active across{' '}
+            {destinations.length || 70} locations
           </span>
-          <h1 className="mt-2.5 text-[36px] md:text-[40px] font-extrabold tracking-tight text-[#1F2A1F] sm:text-4xl">
-            Where to next?
-          </h1>
-          <p className="mt-1 text-[16px] text-[#557945] sm:text-base">
-            Describe your ideal Bangladesh trip in plain words, refine budget and days, and score all 64 districts.
-          </p>
         </div>
-
         <Link
           href="/trips"
-          className="inline-flex items-center gap-2 self-start rounded-full border border-[#D5E6CF] bg-white px-4 py-2 text-[14px] font-bold text-[#1F2A1F] shadow-sm hover:bg-[#eaf7e6] sm:self-auto"
+          className="inline-flex items-center gap-2 rounded-full bg-[#EAF7E6] px-4 py-1.5 text-[14px] font-semibold text-[#145219] transition hover:bg-[#D5E6CF]"
         >
-          <Compass className="h-3.5 w-3.5 text-[#2F6B2F]" />
-          View Saved Trips
+          <Compass className="h-4 w-4 text-[#2F6B2F]" />
+          <span>Saved Trips</span>
         </Link>
       </div>
 
       {/* Main 12-Col Stitch Workspace */}
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
-        {/* Left 8 Cols: Prompt + Extracted Understanding + Refine Parameters */}
+        {/* Left 8 Cols: 3 Distinct White Cards */}
         <form onSubmit={handlePlan} className="space-y-6 lg:col-span-8">
-          {/* Card 1: Natural Language Prompt */}
-          <div className="rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-[0_14px_40px_-14px_rgba(31,42,31,0.08)] sm:p-7">
-            <div className="mb-3 flex items-center justify-between">
-              <label className="text-[14px] font-bold uppercase tracking-wider text-[#557945]">
-                Describe your dream trip
-              </label>
-              <span className="text-[14px] font-semibold text-[#5D9253]">
-                English or Banglish supported
+          {/* Card 1: Where to next? */}
+          <div className="rounded-[28px] bg-white p-6 shadow-soft sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF7E6] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
+                <Sparkles className="h-3.5 w-3.5 text-[#2F6B2F]" />
+                Natural Language Curator
+              </span>
+              <span className="rounded-full bg-[#FFF5D6] px-3.5 py-1 text-[14px] font-semibold text-[#7A5A00]">
+                Deterministic Math
               </span>
             </div>
 
-            <textarea
-              rows={3}
-              value={wishes}
-              onChange={(e) => setWishes(e.target.value)}
-              placeholder="e.g. Quiet tea gardens in Sylhet under 15,000 BDT for 2 people in December (or leave blank to match sliders below)..."
-              className="w-full rounded-2xl border border-[#D5E6CF] bg-[#eaf7e6]/55 p-4 text-[14px] font-medium leading-relaxed text-[#1F2A1F] placeholder-[#557945]/60 focus:border-[#2F6B2F] focus:bg-white focus:outline-none sm:text-base"
-            />
+            <h1 className="mt-4 text-[36px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#1F2A1F] md:text-[48px]">
+              Where to next?
+            </h1>
+            <p className="mt-2 text-[16px] text-[#41493E]">
+              Tell VROMON your dream trip in plain words, or calibrate the parameters below.
+            </p>
 
-            {/* Here's What I Understood Live Strip */}
-            <div className="mt-4 rounded-2xl bg-[#F6FAF3] p-4 border border-[#E5F0E0]">
-              <p className="mb-2 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
-                Here&apos;s what I understood
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-[#1F2A1F] border border-[#D5E6CF]">
-                  <MapPin className="h-3 w-3 text-[#2F6B2F]" />
-                  From {startingCity}
+            {/* Inner Soft Green Input Pod */}
+            <div className="mt-6 rounded-[24px] bg-[#EEF5EC] p-5">
+              <textarea
+                rows={3}
+                value={wishes}
+                onChange={(e) => setWishes(e.target.value)}
+                placeholder="e.g., Quiet tea gardens in Sylhet under 15,000 BDT for 2 people in December (or leave blank to search from parameters below)..."
+                className="w-full resize-none bg-transparent text-[16px] font-normal leading-relaxed text-[#1F2A1F] placeholder-[#557945]/70 focus:outline-none"
+              />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#D5E6CF] pt-4">
+                <span className="text-[14px] font-medium text-[#557945]">
+                  Supports English &amp; Banglish queries
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-[#1F2A1F] border border-[#D5E6CF]">
-                  <Wallet className="h-3 w-3 text-[#2F6B2F]" />
-                  ৳{budget.toLocaleString()}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-[#1F2A1F] border border-[#D5E6CF]">
-                  <Users className="h-3 w-3 text-[#2F6B2F]" />
-                  {travelers} traveler{travelers > 1 ? 's' : ''}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-[#1F2A1F] border border-[#D5E6CF]">
-                  <Calendar className="h-3 w-3 text-[#2F6B2F]" />
-                  {days} day{days > 1 ? 's' : ''} • {activeMonthName}
-                </span>
-                {extractedPills.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-[#eaf7e6] px-3 py-1 text-[14px] font-bold text-[#2F6B2F]"
-                  >
-                    {tag}
+                <button
+                  type="submit"
+                  className="inline-flex h-12 items-center gap-3 rounded-full bg-[#2F6B2F] pl-6 pr-2 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#145219]"
+                >
+                  <span>Find destinations</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
+                    <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
                   </span>
-                ))}
+                </button>
               </div>
             </div>
           </div>
 
-          {/* Card 2: Refine Parameters */}
-          <div className="space-y-6 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-[0_14px_40px_-14px_rgba(31,42,31,0.08)] sm:p-7">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-[#1F2A1F]">Refine parameters</h2>
-              <span className="rounded-full bg-[#fff8e1] px-3 py-1 text-[14px] font-bold text-[#9a6b00]">
-                Includes 10% safety buffer
+          {/* Card 2: Here's what I understood */}
+          <div className="rounded-[28px] bg-white p-6 shadow-soft sm:p-7">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <h2 className="text-[22px] font-bold text-[#1F2A1F]">
+                  Here&apos;s what I understood
+                </h2>
+                <span className="rounded-full bg-[#B8F3AD] px-3 py-0.5 text-[13px] font-semibold text-[#145219]">
+                  Live Params
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={resetAll}
+                className="text-[14px] font-semibold text-[#2F6B2F] hover:underline"
+              >
+                Reset all
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF5EC] px-4 py-2 text-[14px] font-semibold text-[#1F2A1F]">
+                <MapPin className="h-4 w-4 text-[#2F6B2F]" />
+                From: {startingCity}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF5EC] px-4 py-2 text-[14px] font-semibold text-[#1F2A1F]">
+                <Users className="h-4 w-4 text-[#2F6B2F]" />
+                Travelers: {travelers}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF5EC] px-4 py-2 text-[14px] font-semibold text-[#1F2A1F]">
+                <Wallet className="h-4 w-4 text-[#2F6B2F]" />
+                Budget: ৳{budget.toLocaleString()}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF5EC] px-4 py-2 text-[14px] font-semibold text-[#1F2A1F]">
+                <Clock className="h-4 w-4 text-[#2F6B2F]" />
+                Duration: {days} day{days > 1 ? 's' : ''}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF5EC] px-4 py-2 text-[14px] font-semibold text-[#1F2A1F]">
+                <Calendar className="h-4 w-4 text-[#2F6B2F]" />
+                Month: {activeMonthName}
+              </span>
+              {extractedPills.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-[#D5E6CF] px-4 py-2 text-[14px] font-semibold text-[#145219]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Card 3: Refine Parameters */}
+          <div className="space-y-6 rounded-[28px] bg-white p-6 shadow-soft sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[24px] font-bold text-[#1F2A1F]">Refine Parameters</h2>
+                <p className="mt-0.5 text-[15px] text-[#557945]">
+                  Calibrate smart matching thresholds for accurate district feasibility
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FFF5D6] px-3.5 py-1 text-[14px] font-semibold text-[#7A5A00]">
+                10% safety buffer included
               </span>
             </div>
 
-            {/* Max Budget Slider */}
-            <div className="rounded-2xl bg-[#F6FAF3] p-4 border border-[#E5F0E0]">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-[14px] font-bold uppercase tracking-wider text-[#557945]">
-                  Total Group Budget (BDT)
-                </span>
-                <span className="rounded-full bg-[#2F6B2F] px-3.5 py-1 text-[14px] font-extrabold text-white">
-                  ৳{budget.toLocaleString()}
-                </span>
+            {/* 2x2 Grid of #EEF5EC Parameter Pods */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Pod 1: Budget Slider */}
+              <div className="flex flex-col justify-between rounded-[22px] bg-[#EEF5EC] p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[15px] font-bold text-[#1F2A1F]">Max Budget (BDT)</span>
+                    <p className="mt-0.5 text-[14px] text-[#557945]">
+                      Transport, rooms, food &amp; local fees
+                    </p>
+                  </div>
+                  <span className="text-[24px] font-extrabold text-[#2F6B2F]">
+                    ৳{budget.toLocaleString()}
+                  </span>
+                </div>
+                <div className="mt-4">
+                  <input
+                    type="range"
+                    min={2000}
+                    max={80000}
+                    step={500}
+                    value={budget}
+                    onChange={(e) => setBudget(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-[#2F6B2F]"
+                  />
+                  <div className="mt-1.5 flex justify-between text-[14px] text-[#557945]">
+                    <span>৳2k (Backpacker)</span>
+                    <span>৳80k (Luxury)</span>
+                  </div>
+                </div>
               </div>
-              <input
-                type="range"
-                min={2000}
-                max={80000}
-                step={500}
-                value={budget}
-                onChange={(e) => setBudget(Number(e.target.value))}
-                className="w-full cursor-pointer accent-[#FFCB3D]"
-              />
-              <div className="mt-1 flex justify-between text-[14px] font-semibold text-[#557945]">
-                <span>৳2,000</span>
-                <span>৳40,000</span>
-                <span>৳80,000</span>
-              </div>
-            </div>
 
-            {/* Steppers & Starting Hub */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {/* Days Stepper */}
-              <div className="rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] p-3.5">
-                <span className="mb-2 block text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
-                  Duration
-                </span>
-                <div className="flex items-center justify-between">
+              {/* Pod 2: Trip Duration */}
+              <div className="flex flex-col justify-between rounded-[22px] bg-[#EEF5EC] p-5">
+                <div>
+                  <span className="text-[15px] font-bold text-[#1F2A1F]">Trip Duration</span>
+                  <p className="mt-0.5 text-[14px] text-[#557945]">
+                    Evaluates usable daylight hours after transit
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between rounded-full bg-white px-2.5 py-2 shadow-sm">
                   <button
                     type="button"
                     onClick={() => setDays((d) => Math.max(1, d - 1))}
                     aria-label="Decrease days"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5E6CF] bg-white text-[#1F2A1F] hover:bg-[#eaf7e6]"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EEF5EC] text-[#1F2A1F] hover:bg-[#D5E6CF]"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="text-base font-extrabold text-[#1F2A1F]">
+                  <span className="text-[16px] font-bold text-[#1F2A1F]">
                     {days} day{days > 1 ? 's' : ''}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDays((d) => Math.min(15, d + 1))}
                     aria-label="Increase days"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5E6CF] bg-white text-[#1F2A1F] hover:bg-[#eaf7e6]"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EEF5EC] text-[#1F2A1F] hover:bg-[#D5E6CF]"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Travelers Stepper */}
-              <div className="rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] p-3.5">
-                <span className="mb-2 block text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
-                  Travelers
-                </span>
-                <div className="flex items-center justify-between">
+              {/* Pod 3: Travelers & Origin City */}
+              <div className="flex flex-col justify-between gap-3 rounded-[22px] bg-[#EEF5EC] p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold text-[#1F2A1F]">Travelers &amp; Hub</span>
+                  <select
+                    value={startingCity}
+                    onChange={(e) => setStartingCity(e.target.value)}
+                    aria-label="Starting city"
+                    className="h-9 rounded-full border border-[#D5E6CF] bg-white px-3.5 text-[14px] font-semibold text-[#1F2A1F] focus:outline-none"
+                  >
+                    {CITIES.map((city) => (
+                      <option key={city} value={city}>
+                        From {city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-center justify-between rounded-full bg-white px-2.5 py-2 shadow-sm">
                   <button
                     type="button"
                     onClick={() => setTravelers((t) => Math.max(1, t - 1))}
                     aria-label="Decrease travelers"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5E6CF] bg-white text-[#1F2A1F] hover:bg-[#eaf7e6]"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EEF5EC] text-[#1F2A1F] hover:bg-[#D5E6CF]"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="text-base font-extrabold text-[#1F2A1F]">
-                    {travelers} {travelers === 1 ? 'person' : 'people'}
+                  <span className="text-[16px] font-bold text-[#1F2A1F]">
+                    {travelers} {travelers === 1 ? 'adult' : 'adults'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setTravelers((t) => Math.min(20, t + 1))}
                     aria-label="Increase travelers"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5E6CF] bg-white text-[#1F2A1F] hover:bg-[#eaf7e6]"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EEF5EC] text-[#1F2A1F] hover:bg-[#D5E6CF]"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Starting Hub */}
-              <div className="rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] p-3.5">
-                <span className="mb-2 block text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
-                  Starting Hub
-                </span>
-                <select
-                  value={startingCity}
-                  onChange={(e) => setStartingCity(e.target.value)}
-                  className="h-9 w-full rounded-full border border-[#D5E6CF] bg-white px-3 text-[14px] font-bold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
-                >
-                  {CITIES.map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
+              {/* Pod 4: Departure Month */}
+              <div className="flex flex-col justify-between gap-3 rounded-[22px] bg-[#EEF5EC] p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold text-[#1F2A1F]">Departure Month</span>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[14px] font-medium text-[#1F2A1F]">
+                    <input
+                      type="checkbox"
+                      checked={hasHoliday}
+                      onChange={(e) => setHasHoliday(e.target.checked)}
+                      className="h-4 w-4 rounded border-[#D5E6CF] text-[#2F6B2F] focus:ring-[#2F6B2F]"
+                    />
+                    <span>Holiday surge</span>
+                  </label>
+                </div>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {MONTHS.map((m) => (
+                    <button
+                      key={m.num}
+                      type="button"
+                      onClick={() => setTravelMonth(m.num)}
+                      className={`h-8 rounded-full text-[14px] font-semibold transition ${
+                        travelMonth === m.num
+                          ? 'bg-[#2F6B2F] text-white shadow-sm'
+                          : 'bg-white text-[#41493E] hover:bg-[#D5E6CF]'
+                      }`}
+                    >
+                      {m.short}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
             </div>
 
-            {/* Travel Month Pills */}
+            {/* Trip Vibes & Activities */}
             <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[14px] font-bold uppercase tracking-wider text-[#557945]">
-                  Travel Month (Weather &amp; Crowd Check)
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="text-[15px] font-bold text-[#1F2A1F]">
+                  Trip Vibes &amp; Activities
                 </span>
-                <label className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold text-[#1F2A1F]">
-                  <input
-                    type="checkbox"
-                    checked={hasHoliday}
-                    onChange={(e) => setHasHoliday(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#D5E6CF] text-[#2F6B2F] focus:ring-[#2F6B2F]"
-                  />
-                  Public holiday / Eid weekend (adds crowd penalty)
-                </label>
+                <span className="text-[14px] text-[#557945]">Multi-select enabled</span>
               </div>
-
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-12">
-                {MONTHS.map((m) => (
-                  <button
-                    key={m.num}
-                    type="button"
-                    onClick={() => setTravelMonth(m.num)}
-                    className={`rounded-full py-2 text-[14px] font-bold transition ${
-                      travelMonth === m.num
-                        ? 'bg-[#2F6B2F] text-white shadow-sm'
-                        : 'border border-[#D5E6CF] bg-[#F6FAF3] text-[#557945] hover:bg-[#eaf7e6] hover:text-[#1F2A1F]'
-                    }`}
-                  >
-                    {m.short}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Trip Vibes (Zero Emojis) */}
-            <div>
-              <span className="mb-2 block text-[14px] font-bold uppercase tracking-wider text-[#557945]">
-                Tap vibes to enrich your query
-              </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {VIBES.map((vibe) => {
                   const Icon = vibe.icon;
                   const active = wishes.toLowerCase().includes(vibe.keyword.toLowerCase());
@@ -440,91 +546,139 @@ export default function PlanPage() {
                       key={vibe.label}
                       type="button"
                       onClick={() => toggleVibe(vibe.keyword)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-bold transition ${
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-semibold transition ${
                         active
-                          ? 'bg-[#eaf7e6] text-[#2F6B2F] border border-[#2F6B2F]/40'
-                          : 'border border-[#D5E6CF] bg-white text-[#1F2A1F] hover:bg-[#F6FAF3]'
+                          ? 'bg-[#145219] text-white shadow-sm'
+                          : 'bg-[#EEF5EC] text-[#1F2A1F] hover:bg-[#D5E6CF]'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5 text-[#2F6B2F]" />
-                      {vibe.label}
+                      <Icon className={`h-4 w-4 ${active ? 'text-[#FFCB3D]' : 'text-[#2F6B2F]'}`} />
+                      <span>{vibe.label}</span>
+                      {active && <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />}
                     </button>
                   );
                 })}
               </div>
             </div>
-
-            <button
-              type="submit"
-              className="flex h-[56px] w-full items-center justify-between rounded-full bg-[#2F6B2F] pl-7 pr-3 text-[14px] font-bold text-white shadow-md transition hover:bg-[#145219] sm:text-base"
-            >
-              <span>Evaluate 64 Districts &amp; Recommend</span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
-                <ArrowRight className="h-5 w-5" />
-              </span>
-            </button>
           </div>
         </form>
 
         {/* Right 4 Cols Sidebar */}
         <aside className="space-y-6 lg:col-span-4">
-          {/* Quick Presets / Trending */}
-          <div className="rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
-            <div className="mb-4 flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#2F6B2F]" />
-              <h3 className="text-[14px] font-extrabold uppercase tracking-wider text-[#1F2A1F]">
-                Trending Trip Prompts
-              </h3>
+          {/* Recent / Quick Searches */}
+          <div className="rounded-[28px] bg-white p-6 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-[#1F2A1F]" />
+                <h3 className="text-[18px] font-bold text-[#1F2A1F]">
+                  {recentSearches.length > 0 ? 'Recent searches' : 'Quick scenarios'}
+                </h3>
+              </div>
+              {recentSearches.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecentSearches([]);
+                    localStorage.removeItem('vromon_recent_searches');
+                  }}
+                  className="text-[14px] font-semibold text-[#557945] hover:text-[#1F2A1F]"
+                >
+                  Clear
+                </button>
+              )}
             </div>
-            <div className="space-y-3">
-              {PRESET_SCENARIOS.map((preset) => (
+
+            <div className="space-y-2.5">
+              {sidebarList.map((preset) => (
                 <button
                   key={preset.title}
                   type="button"
                   onClick={() => applyPreset(preset)}
-                  className="w-full rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-4 text-left transition hover:border-[#5D9253] hover:bg-[#eaf7e6]"
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#EEF5EC] p-3.5 text-left transition hover:bg-[#D5E6CF]"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[14px] font-bold text-[#1F2A1F]">{preset.title}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#2F6B2F]" />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#2F6B2F]">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-bold text-[#1F2A1F]">{preset.title}</p>
+                      <p className="truncate text-[14px] text-[#557945]">{preset.subtitle}</p>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[14px] font-semibold text-[#557945]">{preset.subtitle}</p>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#557945]" />
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Local Fair-Price Guard Card */}
-          <div className="rounded-[26px] bg-gradient-to-br from-[#235425] to-[#145219] p-6 text-white shadow-md">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-[#FFCB3D]">
+          {/* Trending now */}
+          <div className="rounded-[28px] bg-white p-6 shadow-soft">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-[#2F6B2F]" />
+                <h3 className="text-[18px] font-bold text-[#1F2A1F]">Trending now</h3>
+              </div>
+              <span className="text-[14px] font-medium text-[#557945]">Bengal Top Picks</span>
+            </div>
+
+            <div className="space-y-3">
+              {trendingPicks.map((pick) => (
+                <Link
+                  key={pick.destination_id}
+                  href={`/destinations/${pick.destination_id}`}
+                  className="block rounded-2xl bg-[#EEF5EC] p-3.5 transition hover:bg-[#D5E6CF]"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={pick.image_url || '/images/destinations/sajek-valley.jpg'}
+                      alt={pick.name}
+                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-bold text-[#1F2A1F]">{pick.name}</p>
+                      <p className="truncate text-[14px] text-[#557945]">
+                        {pick.district} • {pick.division}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2F6B2F] px-3 py-1 text-[13px] font-semibold text-white">
+                      <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />
+                      {pick.cost_level} Cost
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#145219]">
+                      Explore <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Local Fair-Price Guard */}
+          <div className="flex items-start gap-3.5 rounded-[24px] bg-[#DFEBD9] p-5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-extrabold">Local Fair-Price Guard</h3>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#D5E6CF]">
-              Every recommendation runs deterministic math on real Bus, Train, and Launch fares from {startingCity}, twin-share hotel rooms, local daily meals, entry fees, and a 10% safety buffer before Gemini writes a word.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 text-[14px]">
-              <div className="rounded-xl bg-white/10 p-3">
-                <p className="text-[14px] uppercase tracking-wider text-[#D5E6CF]">Daylight Budget</p>
-                <p className="mt-0.5 font-extrabold text-[#FFCB3D]">12h / day</p>
-              </div>
-              <div className="rounded-xl bg-white/10 p-3">
-                <p className="text-[14px] uppercase tracking-wider text-[#D5E6CF]">Room Rule</p>
-                <p className="mt-0.5 font-extrabold text-[#FFCB3D]">1 per 2 guests</p>
-              </div>
+            <div>
+              <h3 className="text-[16px] font-bold text-[#1F2A1F]">Local Fair-Price Guard</h3>
+              <p className="mt-1 text-[14px] leading-relaxed text-[#41493E]">
+                Deterministic math on Bus, Train, Launch &amp; twin-share rooms from {startingCity}{' '}
+                plus a 10% safety buffer.
+              </p>
             </div>
           </div>
         </aside>
       </div>
 
       {/* Bottom Destination Catalog */}
-      <section className="rounded-[28px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm sm:p-8 space-y-6">
+      <section className="space-y-6 rounded-[28px] bg-white p-6 shadow-soft sm:p-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
               Verified Bangladesh Directory
             </span>
-            <h2 className="mt-1 text-2xl font-extrabold text-[#1F2A1F]">
+            <h2 className="mt-1 text-[28px] font-bold text-[#1F2A1F]">
               Browse All {destinations.length || 70} Destinations
             </h2>
           </div>
@@ -547,7 +701,7 @@ export default function PlanPage() {
               key={div}
               type="button"
               onClick={() => setActiveDivision(div)}
-              className={`rounded-full px-4 py-1.5 text-[14px] font-bold transition ${
+              className={`rounded-full px-4 py-1.5 text-[14px] font-semibold transition ${
                 activeDivision === div
                   ? 'bg-[#2F6B2F] text-white shadow-sm'
                   : 'border border-[#D5E6CF] bg-[#F6FAF3] text-[#557945] hover:bg-[#eaf7e6] hover:text-[#1F2A1F]'
@@ -567,10 +721,7 @@ export default function PlanPage() {
             >
               <div className="relative h-44 w-full overflow-hidden bg-[#E5F0E0]">
                 <img
-                  src={
-                    dest.image_url ||
-                    'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80'
-                  }
+                  src={dest.image_url || '/images/destinations/sajek-valley.jpg'}
                   alt={dest.name}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
@@ -583,7 +734,7 @@ export default function PlanPage() {
               </div>
               <div className="p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-base font-extrabold text-[#1F2A1F] group-hover:text-[#2F6B2F]">
+                  <h3 className="text-[18px] font-bold text-[#1F2A1F] group-hover:text-[#2F6B2F]">
                     {dest.name}
                   </h3>
                   {dest.name_bn && (
@@ -591,10 +742,10 @@ export default function PlanPage() {
                   )}
                 </div>
                 <p className="mt-1 flex items-center gap-1 text-[14px] font-semibold text-[#557945]">
-                  <MapPin className="h-3 w-3 text-[#2F6B2F]" />
+                  <MapPin className="h-3.5 w-3.5 text-[#2F6B2F]" />
                   {dest.district} District
                 </p>
-                <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-[#557945]">
+                <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-[#41493E]">
                   {dest.description}
                 </p>
               </div>

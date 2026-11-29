@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Post,
@@ -15,6 +16,8 @@ import { Response } from 'express';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { AuthService } from './auth.service';
 import {
+  ChangePasswordSchema,
+  DeleteAccountSchema,
   ForgotPasswordSchema,
   LoginSchema,
   RegisterSchema,
@@ -120,5 +123,32 @@ export class AuthController {
   ) {
     const user = await this.authService.updateProfile(req.user.id, body);
     return { user };
+  }
+
+  @Post('change-password')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 8, ttl: 60000 } })
+  async changePassword(
+    @Req() req: any,
+    @Body(new ZodValidationPipe(ChangePasswordSchema))
+    body: { current_password: string; new_password: string },
+  ) {
+    return this.authService.changePassword(req.user.id, body.current_password, body.new_password);
+  }
+
+  @Post('logout-all')
+  @UseGuards(JwtAuthGuard)
+  async logoutAll(@Req() req: any) {
+    return this.authService.logoutAllDevices(req.user.id);
+  }
+
+  @Delete('account')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  async deleteAccount(
+    @Req() req: any,
+    @Body(new ZodValidationPipe(DeleteAccountSchema)) body: { password?: string; confirm?: string },
+  ) {
+    return this.authService.deleteAccount(req.user.id, body.password, body.confirm);
   }
 }

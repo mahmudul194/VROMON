@@ -1,6 +1,6 @@
 # VROMON — Project Roadmap & Multi-Agent Collaboration Guide
 
-> **Last Updated:** 2026-11-28  
+> **Last Updated:** 2026-11-29  
 > **Active Branch:** `rifat` -> `main`  
 > **Project:** Bangladesh Smart Trip Feasibility & Risk-Aware Travel Recommender (SE331 Capstone — Group 6)
 
@@ -57,7 +57,7 @@
 
 ## Complete Stitch Screen-by-Screen Coverage (`projects/3572637668389846387`)
 
-> Total entries in Google Stitch: **62** (`36` desktop screens/states, `23` mobile responsive counterparts, `3` raw image assets) — **100% Implemented & Verified (`18/18` Next.js routes)**.
+> Total entries in Google Stitch: **62** (`36` desktop screens/states, `23` mobile responsive counterparts, `3` raw image assets) — **100% Implemented & Verified (`25/25` Next.js routes)**.
 
 ### A. Core Application Pages & Implemented States (`[x]` Built)
 
@@ -74,8 +74,8 @@
 | 19 | Compare Destinations (`1db090dd...`) + Mobile (`da267429...`) | `/compare` (`apps/web/src/app/compare/page.tsx`) | `[x]` | Dynamic slider, 3-col matrix, Recharts `RadarChart` |
 | 20 | My Trips Dashboard (`1432698f...`) + Mobile (`6bafdf4a...`) | `/trips` (`apps/web/src/app/trips/page.tsx`) | `[x]` | Zero emoji header, 3 KPI cards, filter tabs, offline `localStorage` fallback |
 | 21 | Shared Trip Plan (`dbe0ccef...`) | `/plan/[shareId]` (`apps/web/src/app/plan/[shareId]/page.tsx`) | `[x]` | Read-only 30-day public expedition view |
-| 22 | Profile & Settings (`795f3f1d...`) + Mobile (`82a41a6a...`) | `/profile` (`apps/web/src/app/profile/page.tsx`) | `[x]` | 2-col settings nav + preferences + shared Logout confirmation modal/sheet |
-| 23–24 | Admin Dashboard, Destinations Management & Standalone Admin Portal (`acba8657...`, `6e0c7912...`) | `/admin` (`apps/web/src/app/admin/page.tsx`) + `/admin/login` (`apps/web/src/app/admin/login/page.tsx`) | `[x]` | Standalone portal (no consumer Navbar/Footer), isolated `vromon_admin_token`, pre-provisioned `admin@vromon.bd`, 40px title, 44px KPIs, Recharts, slide-over editor, bulk JSON import |
+| 22 | Profile & Settings (`795f3f1d...`) + Mobile (`82a41a6a...`) | `/profile` (`apps/web/src/app/profile/page.tsx`) | `[x]` | Sticky sidebar, avatar upload/crop & bio, terrain affinities, default budget slider synced to `/`/`/plan`, currency/units, live password update & session revocation (`logout-all`), notification switches, Danger Zone account purge + floating save bar |
+| 23–24 | Admin Dashboard, Destinations Management & Standalone Admin Portal (`acba8657...`, `6e0c7912...`) | `/admin/(console)/*` (`overview`, `destinations`, `transport`, `climate`, `import`, `logs`, `users`) + `/admin/login` | `[x]` | Standalone portal (fixed `260px` sidebar, `72px` search/health header, no consumer chrome), isolated `vromon_admin_token`, pre-provisioned `admin@vromon.bd` (`ADMIN` only), `24h/7d/30d` area chart, donut chart, diagnostics, inline edit drawer, tariffs, climate matrix, JSON import, logs & users |
 | 25, 61 | 404 Page Not Found (`3bdde069...`, `c2e1ef3d...`) | `not-found.tsx` (`apps/web/src/app/not-found.tsx`) | `[x]` | Giant `4 [Interactive Amber Compass SVG] 4` + Suggested Detours strip |
 
 ### B. Remaining Stitch States, Dedicated Utility Pages, Modals & Mobile Sheets (`[x]` Built)
@@ -120,9 +120,9 @@
 - [x] Destinations, Day-by-Day Plan generator, 30-day Shared Plans, Saved Trips, and Admin CRUD endpoints (`d8f7839`)
 
 ### Phase 4 & Phase 4.5: Complete 62-Screen Stitch Frontend (`apps/web`)
-- [x] All 18 routes (`/`, `/login`, `/register`, `/forgot-password`, `/auth/callback`, `/plan`, `/results`, `/destinations/[id]`, `/itinerary`, `/compare`, `/trips`, `/plan/[shareId]`, `/profile`, `/admin`, `/logged-out`, `/session-expired`, `/offline`, `not-found.tsx`, `error.tsx`, `loading.tsx`) built faithfully to Stitch
+- [x] All 25 routes (`/`, `/login`, `/register`, `/forgot-password`, `/auth/callback`, `/plan`, `/results`, `/destinations/[id]`, `/itinerary`, `/compare`, `/trips`, `/plan/[shareId]`, `/profile`, `/admin`, `/admin/login`, `/admin/destinations`, `/admin/transport`, `/admin/climate`, `/admin/import`, `/admin/logs`, `/admin/users`, `/logged-out`, `/session-expired`, `/offline`, `not-found.tsx`, `error.tsx`, `loading.tsx`) built faithfully to Stitch
 - [x] Inter-only self-hosted typography + exact Prompt 0 scale + standalone horizontal `vromon_logo.png` + plain English UI copy (`Trip Plan`, `Day Plan`)
-- [x] ESLint `0` errors & production build verified (`18/18` routes)
+- [x] ESLint `0` errors & production build verified (`25/25` routes)
 
 ### Phase 5: Live End-to-End QA & OAuth Readiness
 - [x] **Google OAuth Guard & Callback Ready:** `GoogleAuthGuard` gracefully redirects to `/login?error=google_not_configured` until real Google Cloud Console `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (`http://localhost:3000` origin + `http://localhost:4000/api/auth/google/callback`) are added to `.env`
@@ -160,7 +160,8 @@
 
 | Date | Commit / Ref | Author / Agent | Summary of Changes |
 |---|---|---|---|
-| 2026-11-28 | `rifat` -> `main` | Rifat + Agent | Removed `Admin` link/badge from public `Navbar`, hid consumer `Navbar`/`Footer`/`AuthStatusBanners` on `/admin*`, built dedicated `/admin/login` + `POST /api/auth/admin/login` with isolated `vromon_admin_token` session, and provisioned pre-created `admin@vromon.bd` (`VromonAdmin2026!`) account in Neon DB & `seed.ts` (`19/19` Next.js routes, `7/7` E2E suites) |
+| 2026-11-29 | `rifat` -> `main` | Rifat + Agent | Removed `"Lead Admin"` role/label and demoted personal Gmail to regular `TRAVELER` (`admin@vromon.bd` is sole pre-provisioned `ADMIN` in DB & `seed.ts`); rebuilt Traveler Profile (`/profile`) to exact Stitch `#22` with persisted bio/affinities/budget/currency/units/notifications, avatar upload, password change, session revocation & account delete; rebuilt all 7 Stitch `#23`/`#24` Admin Console desktop panels (`/admin`, `destinations`, `transport`, `climate`, `import`, `logs`, `users`) + backend endpoints; and polished `/plan`, `/results`, `/destinations/[id]`, `/itinerary`, `/compare`, `/trips`, `/plan/[shareId]` desktop layouts to Stitch |
+| 2026-11-28 | `1a3c4d8` (`rifat` -> `main`) | Rifat + Agent | Removed `Admin` link/badge from public `Navbar`, hid consumer `Navbar`/`Footer`/`AuthStatusBanners` on `/admin*`, built dedicated `/admin/login` + `POST /api/auth/admin/login` with isolated `vromon_admin_token` session, and provisioned pre-created `admin@vromon.bd` (`VromonAdmin2026!`) account in Neon DB & `seed.ts` (`19/19` Next.js routes, `7/7` E2E suites) |
 | 2026-11-27 | `b7660fe` (`rifat` -> `main`) | Rifat + Agent | Audited all 10 end-to-end user-perspective workflows (`WORKFLOW_VERIFICATION.md`), polished 5 UX transitions (profile hub/budget auto-sync on `/` & `/plan`, slider-only `/plan` submit + clean vibe chips, `?next=` login return flow on Save Trip, live landing Trip Plan Builder link, iconic `/compare` defaults), and verified all 18 Next.js routes + live SMTP/OAuth/AI/DB journeys |
 | 2026-11-27 | `d6bf22e` (`rifat` -> `main`) | Rifat + Agent | Completed Stitch 62-screen exact audit & rebuild (`/logged-out`, `/session-expired`, `/offline`, Stitch `404` compass, `500` server spark + live health drawer, `#28` magnifier empty state, `#29` curating loader, `#33` 4-step AI thinking card, `#38` numbered mobile nav, `#52` weather-star mobile filter sheet), wired all 64 optimized Wikimedia district photos + photographer credits (`Phase 6`), added `@nestjs/throttler` + HTTP security headers + multi-model Gemini failover (`gemini-3-flash-preview` / `gemini-3.8-flash` / `gemini-3.5-flash-lite`), and added 7-suite live E2E smoke test (`npm run test:e2e`) (`Phase 5` & `Phase 7` pre-deploy) |
 | 2026-11-27 | `ce816d0` (`rifat` -> `main`) | Rifat + Agent | Optimized `AiService` (`thinkingBudget: 0` fast Gemini 3 Flash JSON mode for `<3.5s` intent, Top-4 batch grounded reasons & day plans) + honored explicit prompt budget/travelers/days across `/` and `/plan` |

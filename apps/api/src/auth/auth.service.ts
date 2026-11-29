@@ -26,9 +26,9 @@ export class AuthService {
     return String(crypto.randomInt(100000, 999999));
   }
 
-  private signAccessToken(user: { id: string; email: string; role: string }) {
+  private signAccessToken(user: { id: string; email: string; role: string; token_version?: number }) {
     return this.jwtService.sign(
-      { sub: user.id, email: user.email, role: user.role },
+      { sub: user.id, email: user.email, role: user.role, tv: user.token_version ?? 0 },
       {
         secret: this.configService.get<string>('JWT_ACCESS_SECRET', 'fallback-secret'),
         expiresIn: this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '1d'),
@@ -46,6 +46,13 @@ export class AuthService {
       preferred_city: user.preferred_city,
       budget_tier: user.budget_tier,
       is_verified: user.is_verified,
+      bio: user.bio ?? '',
+      interests: user.interests ?? [],
+      default_budget: user.default_budget ?? null,
+      currency: user.currency ?? 'BDT',
+      unit_system: user.unit_system ?? 'metric',
+      notify_prefs: user.notify_prefs ?? null,
+      created_at: user.created_at,
     };
   }
 
@@ -358,16 +365,103 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    data: { name?: string; preferred_city?: string; budget_tier?: string },
+    data: {
+      name?: string;
+      preferred_city?: string;
+      budget_tier?: string;
+      bio?: string;
+      interests?: string[];
+      default_budget?: number;
+      currency?: string;
+      unit_system?: string;
+      notify_prefs?: Record<string, boolean>;
+      avatar_url?: string | null;
+    },
   ) {
+    let budgetTier = data.budget_tier;
+    if (!budgetTier && typeof data.default_budget === 'number') {
+      budgetTier =
+        data.default_budget < 12000 ? 'Low' : data.default_budget <= 25000 ? 'Medium' : 'High';
+    }
+
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: {
         ...(data.name ? { name: data.name.trim() } : {}),
         ...(data.preferred_city ? { preferred_city: data.preferred_city } : {}),
-        ...(data.budget_tier ? { budget_tier: data.budget_tier } : {}),
+        ...(budgetTier ? { budget_tier: budgetTier } : {}),
+        ...(data.bio !== undefined ? { bio: data.bio.trim() } : {}),
+        ...(data.interests ? { interests: data.interests } : {}),
+        ...(typeof data.default_budget === 'number' ? { default_budget: data.default_budget } : {}),
+        ...(data.currency ? { currency: data.currency } : {}),
+        ...(data.unit_system ? { unit_system: data.unit_system } : {}),
+        ...(data.notify_prefs ? { notify_prefs: data.notify_prefs } : {}),
+        ...(data.avatar_url !== undefined ? { avatar_url: data.avatar_url } : {}),
       },
     });
     return this.sanitizeUser(updated);
+  }
+
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User session is no longer valid');
+    }
+    if (!user.password_hash) {
+      throw new BadRequestException(
+        'This account signs in with Google and has no password yet. Use Forgot Password to create one.',
+      );
+    }
+    const isValid = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!isValid) {
+      throw new BadRequestException('Current password is incorrect.');
+    }
+    if (currentPassword === newPassword) {
+      throw new BadRequestException('New password must be different from the current password.');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { password_hash: passwordHash, token_version: { increment: 1 } },
+    });
+    // Rotating token_version signs out every other device; hand back a fresh token for this one.
+    return {
+      message: 'Password updated. All other devices have been signed out.',
+      access_token: this.signAccessToken(updated),
+    };
+  }
+
+  async logoutAllDevices(userId: string) {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { token_version: { increment: 1 } },
+    });
+    return {
+      message: 'Signed out of all other devices.',
+      access_token: this.signAccessToken(updated),
+    };
+  }
+
+  async deleteAccount(userId: string, password?: string, confirm?: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User session is no longer valid');
+    }
+    if (user.role === UserRole.ADMIN) {
+      throw new ForbiddenException('Administrator accounts cannot be deleted from the traveler profile.');
+    }
+
+    if (user.password_hash) {
+      const ok = password ? await bcrypt.compare(password, user.password_hash) : false;
+      if (!ok) {
+        throw new BadRequestException('Password confirmation is incorrect.');
+      }
+    } else if ((confirm || '').trim().toUpperCase() !== 'DELETE') {
+      throw new BadRequestException('Type DELETE to confirm account removal.');
+    }
+
+    await this.prisma.user.delete({ where: { id: userId } });
+    return { message: 'Account and saved trips permanently removed.' };
   }
 }

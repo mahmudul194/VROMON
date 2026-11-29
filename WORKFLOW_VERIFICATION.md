@@ -149,12 +149,12 @@ flowchart TD
 1. **Saved Trips & Offline Mode:**
    - Saving a trip (`POST /api/trips`) adds it to `/trips` with 3 Stitch KPI cards (`Saved Expeditions`, `Fits Budget Tier`, `Avg Estimated Budget`), feasibility filter tabs, quick `Details` / `Day Plan` links, and `Delete` button.
    - Fetched trips are cached in `localStorage` (`vromon_cached_trips`). If the user loses internet, `OfflineBanner` appears and `/offline` -> **View saved offline trips** renders their cached trips on `/trips` even while disconnected.
-2. **Logout Confirmation & Logged Out Screen:**
+3. **Logout Confirmation & Logged Out Screen:**
    - Clicking **Sign Out** in `Navbar` or `/profile` opens the Stitch confirmation modal (Desktop `#36`) or bottom sheet (Mobile `#58`: `"Log out of VROMON?"` -> `Log out` / `Stay logged in`).
    - Confirming clears the session and navigates to `/logged-out` (`"You've been logged out"`).
-3. **Session Expired Re-Auth (`401`):**
+4. **Session Expired Re-Auth (`401`):**
    - If a JWT expires, `apiFetch` triggers the Stitch **Session Expired** gateway (`"Continue as <cached-email>"` + inline password input to log right back in without losing page context).
-4. **Abuse & Error Resilience:**
+5. **Abuse & Error Resilience:**
    - Burst OTP spam triggers `@nestjs/throttler` (`HTTP 429 Too Many Requests` verified live after 6 rapid requests/minute).
    - Invalid URLs return `HTTP 404` with the interactive Stitch spinning compass `404` page; runtime errors render the Stitch `500` page with a live `/api/health` telemetry check drawer.
 
@@ -164,7 +164,8 @@ flowchart TD
 1. **Strict Portal & Navbar Isolation:**
    - The public/traveler `Navbar` never displays an `Admin` link, and consumer `Navbar`, `Footer`, and `AuthStatusBanners` are completely hidden on all `/admin*` routes so the Admin Console renders standalone per Stitch (`#23` & `#24`).
    - Traveler sessions (`vromon_token` via `/login`) and Admin Console sessions (`vromon_admin_token` via `/admin/login` -> `POST /api/auth/admin/login`) are strictly isolated. Non-admin accounts attempting `/api/auth/admin/login` or `/api/admin/*` receive `HTTP 403 Forbidden` (verified live).
-   - No public admin sign-up exists; administrator accounts (`admin@vromon.bd` / `VromonAdmin2026!` and `mahmudulhaquerifat@gmail.com`) are pre-provisioned in PostgreSQL via `prisma/seed.ts`.
+   - No public admin sign-up exists; the dedicated system administrator account (`admin@vromon.bd` / `VromonAdmin2026!`) is pre-provisioned in PostgreSQL via `prisma/seed.ts`.
+   - All 7 Stitch Admin Console panels (`/admin` Overview, `/admin/destinations`, `/admin/transport`, `/admin/climate`, `/admin/import`, `/admin/logs`, `/admin/users`) run inside the standalone Stitch shell (`#23` & `#24`).
 2. **Admin Capabilities Verified Live (`admin@vromon.bd`):**
    - **Overview & Telemetry:** Live KPIs (`70` destinations, users, query logs, shared plans), Cost Tier bar chart, and Recent Query Budget area chart.
    - **Slide-Over Destination Rate Editor:** Editing hotel/food/local fee rates (`PUT /api/admin/destinations/:id`) immediately persists in Neon PostgreSQL and updates future trip calculations.

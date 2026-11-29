@@ -91,6 +91,7 @@ function ResultsInner() {
   const [savedIds, setSavedIds] = useState<number[]>([]);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const activeFilterCount =
     (divisionFilter !== 'All' ? 1 : 0) +
@@ -583,15 +584,19 @@ function ResultsInner() {
       <div className="mb-8 flex flex-col gap-4 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[28px] font-extrabold tracking-tight text-[#1F2A1F] sm:text-[36px] md:text-[40px]">
-              {liveResults.length} place{liveResults.length === 1 ? '' : 's'} match your trip
-            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF7E6] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
+              <Sparkles className="h-3.5 w-3.5 text-[#2F6B2F]" />
+              AI Curated Recommendations
+            </span>
             {latencyMs !== null && (
-              <span className="rounded-full bg-[#eaf7e6] px-3 py-1 text-[14px] font-bold text-[#2F6B2F]">
-                {(latencyMs / 1000).toFixed(2)}s
+              <span className="rounded-full bg-[#FFF5D6] px-3 py-1 text-[14px] font-semibold text-[#7A5A00]">
+                Evaluated in {(latencyMs / 1000).toFixed(2)}s
               </span>
             )}
           </div>
+          <h1 className="text-[32px] font-extrabold tracking-tight text-[#1F2A1F] sm:text-[40px] md:text-[48px]">
+            {liveResults.length} place{liveResults.length === 1 ? '' : 's'} match your trip
+          </h1>
           <p className="line-clamp-1 text-[16px] font-medium text-[#557945]">
             &ldquo;{effectiveQuery.wishes}&rdquo;
           </p>
@@ -739,7 +744,38 @@ function ResultsInner() {
         </aside>
 
         {/* Right Feed: Stitch 2-Column Recommendation Cards or #28 Empty State */}
-        <div className="space-y-8 lg:col-span-8">
+        <div className="space-y-6 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-[18px] font-bold text-[#1F2A1F]">
+                Showing {liveResults.length} result{liveResults.length === 1 ? '' : 's'}
+              </span>
+              <span className="rounded-full bg-[#FFF5D6] px-3.5 py-1 text-[14px] font-semibold text-[#7A5A00]">
+                {MONTH_NAMES[effectiveQuery.travel_month] || 'Seasonal'} Window
+              </span>
+            </div>
+            <div className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-sm xl:inline-flex">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`rounded-full px-3.5 py-1 text-[14px] font-semibold transition ${
+                  viewMode === 'grid' ? 'bg-[#2F6B2F] text-white' : 'text-[#41493E] hover:bg-[#F6FAF3]'
+                }`}
+              >
+                Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`rounded-full px-3.5 py-1 text-[14px] font-semibold transition ${
+                  viewMode === 'list' ? 'bg-[#2F6B2F] text-white' : 'text-[#41493E] hover:bg-[#F6FAF3]'
+                }`}
+              >
+                List
+              </button>
+            </div>
+          </div>
+
           {liveResults.length === 0 ? (
             /* Stitch #28 No Destinations Match */
             <div className="relative flex flex-col items-center overflow-hidden rounded-[28px] border border-[#D5E6CF] bg-white p-8 text-center shadow-xl sm:p-12">
@@ -908,7 +944,13 @@ function ResultsInner() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <div
+              className={
+                viewMode === 'list'
+                  ? 'grid grid-cols-1 gap-6'
+                  : 'grid grid-cols-1 gap-6 xl:grid-cols-2'
+              }
+            >
               {liveResults.map((item) => {
                 const isCompared = compareIds.includes(item.destination_id);
                 const isSaved = savedIds.includes(item.destination_id);

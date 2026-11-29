@@ -12,6 +12,18 @@ export interface AuthUser {
   preferred_city?: string | null;
   budget_tier?: string | null;
   is_verified: boolean;
+  bio?: string | null;
+  interests?: string[];
+  default_budget?: number | null;
+  currency?: string | null;
+  unit_system?: string | null;
+  notify_prefs?: {
+    destination_matches: boolean;
+    route_advisories: boolean;
+    price_drops: boolean;
+    shared_views: boolean;
+  } | null;
+  created_at?: string;
 }
 
 export interface CachedIdentity {

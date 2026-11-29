@@ -107,9 +107,18 @@ export function Navbar() {
                 className="flex h-11 items-center gap-2.5 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] pl-3.5 pr-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#1F2A1F] transition-colors hover:bg-[#E5F0E0]"
               >
                 <span className="max-w-[110px] truncate">{user.name.split(' ')[0]}</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFCB3D] font-extrabold text-[#1F2A1F]">
-                  {initial}
-                </span>
+                {user.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.avatar_url}
+                    alt={user.name}
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFCB3D] font-extrabold text-[#1F2A1F]">
+                    {initial}
+                  </span>
+                )}
               </Link>
               <button
                 type="button"

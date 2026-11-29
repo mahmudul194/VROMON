@@ -3,8 +3,16 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowRight, Calendar, Clock, Loader2, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Loader2,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { DestinationMap } from '@/components/DestinationMap';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
 
@@ -13,14 +21,30 @@ export default function SharedPlanPage() {
   const shareId = params.shareId as string;
 
   const [plan, setPlan] = useState<any>(null);
+  const [destInfo, setDestInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
     apiFetch(`/shared-plans/${shareId}`)
-      .then(setPlan)
-      .catch((err: any) => setError(err.message || 'Shared plan unavailable or expired.'))
-      .finally(() => setLoading(false));
+      .then(async (p) => {
+        if (!active) return;
+        setPlan(p);
+        if (p?.destination_id) {
+          const d = await apiFetch(`/destinations/${p.destination_id}`).catch(() => null);
+          if (active && d) setDestInfo(d);
+        }
+      })
+      .catch((err: any) => {
+        if (active) setError(err.message || 'Shared plan unavailable or expired.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [shareId]);
 
   if (loading) {
@@ -34,7 +58,9 @@ export default function SharedPlanPage() {
   if (error || !plan) {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-16 text-center">
-        <h1 className="text-[36px] md:text-[40px] font-extrabold text-[#1F2A1F]">Shared Plan Unavailable</h1>
+        <h1 className="text-[36px] font-extrabold text-[#1F2A1F] md:text-[40px]">
+          Shared Plan Unavailable
+        </h1>
         <p className="text-[16px] text-[#557945]">{error}</p>
         <Link
           href="/plan"
@@ -46,107 +72,90 @@ export default function SharedPlanPage() {
     );
   }
 
+  const coverUrl = destInfo?.image_url || '/images/destinations/sajek-valley.jpg';
+
   return (
-    <div className="mx-auto max-w-[1160px] space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      {/* Stitch 13_shared Hero Card */}
-      <div className="overflow-hidden rounded-[28px] border border-[#D5E6CF]/70 bg-white shadow-[0_18px_50px_-14px_rgba(31,42,31,0.12)]">
-        <div className="bg-gradient-to-r from-[#235425] via-[#2F6B2F] to-[#145219] p-7 text-white sm:p-9">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#FFCB3D]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  30-Day Read-Only Expedition
-                </span>
-                <FeasibilityBadge status={plan.feasibility_status} />
-              </div>
+    <div className="mx-auto max-w-[1220px] space-y-8 px-4 py-8 sm:px-6 lg:px-10">
+      {/* Stitch #21 Full-Bleed Photographic Hero */}
+      <div className="relative h-[340px] overflow-hidden rounded-[32px] bg-[#1C2A1E] shadow-ambient sm:h-[400px]">
+        <img
+          src={coverUrl}
+          alt={plan.destination_name}
+          className="h-full w-full object-cover opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#131E14]/90 via-[#131E14]/35 to-transparent" />
 
-              <h1 className="text-[36px] md:text-[40px] font-extrabold tracking-tight sm:text-4xl">
-                {plan.days} Days in {plan.destination_name}{' '}
-                {plan.destination_name_bn ? `(${plan.destination_name_bn})` : ''}
-              </h1>
-
-              <p className="flex items-center gap-1.5 text-[16px] text-[#E5F0E0]">
-                <MapPin className="h-4 w-4 text-[#FFCB3D]" />
-                <span>
-                  {plan.district}, {plan.division} • From {plan.starting_city} • {plan.travelers}{' '}
-                  Traveler{plan.travelers > 1 ? 's' : ''}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 self-start rounded-2xl border border-white/20 bg-white/10 p-3 backdrop-blur-sm sm:self-auto">
-              <ScoreRing score={plan.final_score} size={64} />
-              <div>
-                <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#D5E6CF]">
-                  Match Score
-                </p>
-                <p className="text-lg font-black text-[#FFCB3D]">{plan.final_score} / 100</p>
-              </div>
-            </div>
+        <div className="absolute right-6 top-6 flex items-center gap-3 rounded-2xl border border-white/20 bg-[#131E14]/75 px-4 py-2.5 text-white backdrop-blur-md">
+          <ScoreRing score={plan.final_score} size={56} />
+          <div>
+            <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#D5E6CF]">
+              Match Score
+            </p>
+            <p className="text-[18px] font-extrabold text-[#FFCB3D]">{plan.final_score} / 100</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 bg-[#F6FAF3] p-5 text-[14px] sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#E5F0E0] bg-white p-4">
-            <span className="block text-[14px] font-bold text-[#557945]">Target Budget Cap</span>
-            <strong className="mt-1 block text-lg font-black text-[#1F2A1F]">
-              ৳{Number(plan.budget).toLocaleString()}
-            </strong>
+        <div className="absolute bottom-7 left-7 right-7 max-w-3xl text-white">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
+              <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />
+              Shared Trip Plan
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#2F6B2F] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
+              <MapPin className="h-3.5 w-3.5 text-[#FFCB3D]" />
+              {plan.district}, {plan.division}
+            </span>
+            <FeasibilityBadge status={plan.feasibility_status} />
           </div>
-          <div className="rounded-2xl border border-[#E5F0E0] bg-white p-4">
-            <span className="block text-[14px] font-bold text-[#557945]">Estimated Total Cost</span>
-            <strong className="mt-1 block text-lg font-black text-[#2F6B2F]">
-              ৳{Number(plan.total_cost).toLocaleString()}
-            </strong>
-          </div>
-          <div className="rounded-2xl border border-[#E5F0E0] bg-white p-4">
-            <span className="block text-[14px] font-bold text-[#557945]">Link Active Until</span>
-            <strong className="mt-1 block text-lg font-black text-[#1F2A1F]">
-              {new Date(plan.expires_at).toLocaleDateString()}
-            </strong>
-          </div>
+          <h1 className="text-[36px] font-extrabold leading-[1.08] tracking-tight md:text-[56px]">
+            {plan.days} Days in {plan.destination_name}
+            {plan.destination_name_bn ? ` (${plan.destination_name_bn})` : ''}
+          </h1>
+          <p className="mt-2 line-clamp-2 text-[16px] text-[#E5F0E0]">
+            {plan.reason_text ||
+              `From ${plan.starting_city} for ${plan.travelers} traveler${plan.travelers > 1 ? 's' : ''}.`}
+          </p>
         </div>
       </div>
 
-      {/* Main Split: Day Cards + Sticky Right Summary & CTA */}
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
+      {/* Stitch #21 12-Col Body */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Left 8 Cols: Numbered Day Cards */}
         <div className="space-y-6 lg:col-span-8">
           {(plan.itinerary?.days || []).map((day: any) => (
-            <div
-              key={day.day_number}
-              className="overflow-hidden rounded-[26px] border border-[#D5E6CF]/70 bg-white shadow-sm"
-            >
-              <div className="flex items-center justify-between bg-[#2F6B2F] px-6 py-4 text-white">
-                <div className="flex items-center gap-2.5">
-                  <span className="rounded-full bg-[#FFCB3D] px-3 py-0.5 text-[14px] font-black text-[#1F2A1F]">
-                    DAY {day.day_number}
-                  </span>
-                  <h2 className="text-base font-extrabold">{day.title}</h2>
+            <div key={day.day_number} className="rounded-[28px] bg-white p-6 shadow-soft sm:p-8">
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#145219] text-[16px] font-bold text-white">
+                  {String(day.day_number).padStart(2, '0')}
                 </div>
-                <Calendar className="h-4 w-4 text-[#D5E6CF]" />
+                <div>
+                  <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                    Day {day.day_number} Schedule
+                  </span>
+                  <h2 className="mt-0.5 text-[22px] font-bold text-[#1F2A1F]">{day.title}</h2>
+                </div>
               </div>
 
-              <div className="space-y-3 p-6">
+              <div className="mt-5 space-y-3">
                 {(day.slots || []).map((slot: any, idx: number) => (
                   <div
                     key={idx}
-                    className="flex flex-col justify-between gap-2 rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-4 sm:flex-row sm:items-start"
+                    className="flex flex-col justify-between gap-3 rounded-2xl bg-[#EEF5EC] p-4 sm:flex-row sm:items-start"
                   >
                     <div className="space-y-1">
-                      <span className="inline-block rounded-full border border-[#D5E6CF] bg-white px-2.5 py-0.5 text-[14px] font-extrabold uppercase text-[#2F6B2F]">
+                      <span className="inline-block rounded-full bg-white px-3 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
                         {slot.time_of_day}
                       </span>
-                      <h3 className="text-[14px] font-extrabold text-[#1F2A1F]">
-                        {slot.activity_name}
-                      </h3>
+                      <h3 className="text-[16px] font-bold text-[#1F2A1F]">{slot.activity_name}</h3>
                       {slot.description && (
-                        <p className="text-[14px] leading-relaxed text-[#557945]">{slot.description}</p>
+                        <p className="text-[14px] leading-relaxed text-[#41493E]">
+                          {slot.description}
+                        </p>
                       )}
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D5E6CF] bg-white px-3 py-1 text-[14px] font-bold text-[#1F2A1F]">
-                      <Clock className="h-3 w-3 text-[#2F6B2F]" />
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-1 text-[14px] font-semibold text-[#1F2A1F]">
+                      <Clock className="h-3.5 w-3.5 text-[#2F6B2F]" />
                       {slot.hours}h
                     </span>
                   </div>
@@ -156,35 +165,107 @@ export default function SharedPlanPage() {
           ))}
         </div>
 
-        <aside className="space-y-6 lg:col-span-4">
-          <div className="sticky top-24 space-y-5">
-            {plan.reason_text && (
-              <div className="rounded-[26px] border border-[#D5E6CF] bg-white p-6 shadow-sm">
-                <div className="mb-2 flex items-center gap-1.5 text-[14px] font-extrabold uppercase tracking-wider text-[#2F6B2F]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Route Summary
-                </div>
-                <p className="text-[16px] leading-relaxed text-[#1F2A1F]">{plan.reason_text}</p>
-              </div>
+        {/* Right 4 Cols: Sticky Route & Cost Summary Sidebar */}
+        <aside className="lg:col-span-4">
+          <div className="sticky top-24 space-y-5 rounded-[28px] bg-white p-6 shadow-soft">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                Route &amp; Cost Summary
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF7E6] px-3 py-1 text-[13px] font-semibold text-[#145219]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                30-Day Link
+              </span>
+            </div>
+
+            {destInfo?.latitude && destInfo?.longitude && (
+              <DestinationMap
+                latitude={destInfo.latitude}
+                longitude={destInfo.longitude}
+                name={plan.destination_name}
+                district={plan.district}
+              />
             )}
 
-            <div className="rounded-[26px] bg-gradient-to-br from-[#235425] to-[#145219] p-6 text-white shadow-md">
-              <h3 className="text-xl font-extrabold">Want to customize this trip?</h3>
-              <p className="mt-2 text-[14px] leading-relaxed text-[#D5E6CF]">
-                Adjust starting city, group headcount, travel month, and live budget in the interactive VROMON planner.
-              </p>
-              <Link
-                href="/plan"
-                className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#FFCB3D] pl-5 pr-2 text-[14px] font-extrabold text-[#1F2A1F] hover:brightness-95"
-              >
-                <span>Open VROMON Planner</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1F2A1F] text-white">
-                  <ArrowRight className="h-4 w-4" />
+            <div className="flex items-center justify-between rounded-2xl bg-[#EEF5EC] px-4 py-3 text-[14px]">
+              <div>
+                <span className="block text-[13px] font-semibold uppercase text-[#557945]">
+                  Start
                 </span>
-              </Link>
+                <strong className="text-[#1F2A1F]">{plan.starting_city}</strong>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#2F6B2F]" />
+              <div className="text-right">
+                <span className="block text-[13px] font-semibold uppercase text-[#557945]">
+                  Destination
+                </span>
+                <strong className="text-[#1F2A1F]">{plan.destination_name}</strong>
+              </div>
             </div>
+
+            <div className="border-t border-[#E5F0E0] pt-4">
+              <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                Estimated Group Total
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-[36px] font-extrabold leading-none text-[#1F2A1F]">
+                  ৳{Number(plan.total_cost).toLocaleString()}
+                </span>
+                <span className="text-[14px] text-[#557945]">
+                  for {plan.travelers} ({plan.days}d)
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 text-[14px]">
+              <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-4 py-2.5">
+                <span className="text-[#557945]">Budget Ceiling</span>
+                <strong className="text-[#1F2A1F]">৳{Number(plan.budget).toLocaleString()}</strong>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-4 py-2.5">
+                <span className="text-[#557945]">Link Active Until</span>
+                <strong className="text-[#1F2A1F]">
+                  {new Date(plan.expires_at).toLocaleDateString()}
+                </strong>
+              </div>
+            </div>
+
+            {plan.reason_text && (
+              <div className="rounded-2xl bg-[#EEF5EC] p-4 text-[14px] text-[#41493E]">
+                <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#2F6B2F]">
+                  <Sparkles className="h-3.5 w-3.5" /> Route Highlight
+                </p>
+                {plan.reason_text}
+              </div>
+            )}
           </div>
         </aside>
+      </div>
+
+      {/* Stitch #21 Bottom Dark-Green CTA Banner */}
+      <div className="flex flex-col items-start justify-between gap-6 rounded-[28px] bg-[#235425] p-8 text-white shadow-soft md:flex-row md:items-center md:p-10">
+        <div className="max-w-xl">
+          <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#D5E6CF]">
+            Curated by VROMON
+          </span>
+          <h2 className="mt-1.5 text-[28px] font-extrabold leading-tight md:text-[36px]">
+            Inspired by this {plan.destination_name} escape?
+          </h2>
+          <p className="mt-2 text-[16px] text-[#D5E6CF]">
+            Build your own personalized Bangladesh trip plan with verified transit fares, lodging
+            rates, and transparent per-group budgets.
+          </p>
+        </div>
+
+        <Link
+          href="/plan"
+          className="inline-flex h-12 shrink-0 items-center gap-3 rounded-full bg-[#FFCB3D] pl-6 pr-2 text-[15px] font-bold text-[#1F2A1F] shadow-md transition hover:brightness-95"
+        >
+          <span>Plan your own trip with VROMON</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1F2A1F] text-white">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </Link>
       </div>
     </div>
   );

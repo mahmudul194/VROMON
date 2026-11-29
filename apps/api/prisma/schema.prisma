@@ -59,6 +59,13 @@ model user {
   is_verified    Boolean      @default(false)
   preferred_city String?      @default("Dhaka")
   budget_tier    String?      @default("Medium")
+  bio            String?      @db.Text
+  interests      String[]     @default([])
+  default_budget Int?
+  currency       String?      @default("BDT")
+  unit_system    String?      @default("metric")
+  notify_prefs   Json?
+  token_version  Int          @default(0)
   created_at     DateTime     @default(now())
   updated_at     DateTime     @updatedAt
 
@@ -101,6 +108,7 @@ model destination {
   local_fees_per_person      Decimal             @db.Decimal(10, 2)
   image_url                  String?
   embedding                  Float[]
+  updated_at                 DateTime            @default(now()) @updatedAt
 
   division                   division            @relation(fields: [division_id], references: [division_id], onDelete: Restrict)
   tags                       destination_tag[]

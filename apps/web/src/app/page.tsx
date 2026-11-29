@@ -103,7 +103,8 @@ export default function HomePage() {
   useEffect(() => {
     if (!user) return;
     if (user.preferred_city) setStartingCity(user.preferred_city);
-    if (user.budget_tier === 'Low') setBudget(8000);
+    if (user.default_budget) setBudget(user.default_budget);
+    else if (user.budget_tier === 'Low') setBudget(8000);
     else if (user.budget_tier === 'Medium') setBudget(15000);
     else if (user.budget_tier === 'High') setBudget(30000);
   }, [user]);
