@@ -2,8 +2,8 @@
 
 import React, { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 function CallbackInner() {
   const router = useRouter();
@@ -21,16 +21,17 @@ function CallbackInner() {
   }, [params, refreshUser, router]);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
-      <Loader2 className="h-8 w-8 animate-spin text-vromon-primary" />
-      <p className="text-sm font-semibold text-vromon-muted">Completing Google Sign In...</p>
-    </div>
+    <VromonCompassLoader
+      size="page"
+      label="Completing Google Sign In..."
+      sublabel="Syncing your VROMON traveler profile"
+    />
   );
 }
 
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm">Loading...</div>}>
+    <Suspense fallback={<VromonCompassLoader size="page" label="Signing in..." />}>
       <CallbackInner />
     </Suspense>
   );

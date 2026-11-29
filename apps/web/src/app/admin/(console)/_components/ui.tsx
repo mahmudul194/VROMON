@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 /* ------------------------------------------------------------------ pills */
 
@@ -162,12 +163,7 @@ export function Notice({
 }
 
 export function LoadingBlock({ label = 'Loading' }: { label?: string }) {
-  return (
-    <div className="flex items-center justify-center gap-3 py-16 text-[14px] text-[#557945]">
-      <Loader2 className="h-5 w-5 animate-spin" />
-      {label}
-    </div>
-  );
+  return <VromonCompassLoader size="card" label={`${label}...`} className="py-16" />;
 }
 
 export function EmptyRow({ children }: { children: React.ReactNode }) {
@@ -294,7 +290,7 @@ export function Drawer({
       <aside
         role="dialog"
         aria-modal="true"
-        className="fixed bottom-4 right-4 top-4 z-50 flex w-[480px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[24px] bg-white shadow-ambient"
+        className="vromon-drawer-in fixed bottom-4 right-4 top-4 z-50 flex w-[480px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[24px] bg-white shadow-ambient"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E5F0E0] px-7 py-6">
           <div className="min-w-0">{header}</div>
@@ -347,7 +343,7 @@ export function ConfirmDialog({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1F2A1F]/40 p-4">
-      <div role="alertdialog" aria-modal="true" className="w-full max-w-[440px] rounded-[24px] bg-white p-7 shadow-ambient">
+      <div role="alertdialog" aria-modal="true" className="vromon-modal-in w-full max-w-[440px] rounded-[24px] bg-white p-7 shadow-ambient">
         <h2 className="text-[20px] font-bold text-[#131E14]">{title}</h2>
         <p className="mt-2 text-[14px] leading-6 text-[#41493E]">{message}</p>
         <div className="mt-6 flex justify-end gap-3">
@@ -360,7 +356,7 @@ export function ConfirmDialog({
             disabled={busy}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#B3261E] px-6 text-[14px] font-semibold text-white shadow-soft transition hover:bg-[#8C1D18] disabled:opacity-60"
           >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {busy && <VromonCompassLoader size="inline" tone="light" />}
             {confirmLabel}
           </button>
         </div>

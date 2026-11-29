@@ -10,11 +10,11 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Loader2,
   Lock,
   Mail,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState<'request' | 'otp' | 'reset' | 'done'>('request');
@@ -209,7 +209,7 @@ export default function ForgotPasswordPage() {
             >
               <span>{loading ? 'Sending code...' : 'Send Reset OTP'}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                {loading ? <VromonCompassLoader size="inline" tone="dark" /> : <ArrowRight className="h-4 w-4" />}
               </span>
             </button>
           </form>
@@ -263,7 +263,7 @@ export default function ForgotPasswordPage() {
             >
               <span>{loading ? 'Verifying...' : 'Verify OTP'}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                {loading ? <VromonCompassLoader size="inline" tone="dark" /> : <ArrowRight className="h-4 w-4" />}
               </span>
             </button>
           </form>
@@ -350,7 +350,7 @@ export default function ForgotPasswordPage() {
             >
               <span>{loading ? 'Updating...' : 'Update Password'}</span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                {loading ? <VromonCompassLoader size="inline" tone="dark" /> : <ArrowRight className="h-4 w-4" />}
               </span>
             </button>
           </form>

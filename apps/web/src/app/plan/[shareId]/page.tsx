@@ -6,11 +6,11 @@ import { useParams } from 'next/navigation';
 import {
   ArrowRight,
   Clock,
-  Loader2,
   MapPin,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { apiFetch } from '@/lib/api';
 import { DestinationMap } from '@/components/DestinationMap';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
@@ -49,9 +49,7 @@ export default function SharedPlanPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-      </div>
+      <VromonCompassLoader size="page" label="Loading shared trip plan..." />
     );
   }
 

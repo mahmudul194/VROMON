@@ -25,9 +25,9 @@ export default function LoggedOutPage() {
 
   return (
     <div className="relative flex min-h-[calc(100vh-180px)] w-full flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
-      {/* Atmospheric Ambient Blobs (#34) */}
-      <div className="pointer-events-none absolute -left-32 -top-32 h-[480px] w-[480px] rounded-full bg-[#5D9253]/30 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-32 -right-32 h-[480px] w-[480px] rounded-full bg-[#FFCB3D]/35 blur-[120px]" />
+      {/* Zero-cost radial ambient glows (#34) */}
+      <div className="vromon-glow-green pointer-events-none absolute -left-32 -top-32 h-[480px] w-[480px]" />
+      <div className="vromon-glow-amber pointer-events-none absolute -bottom-32 -right-32 h-[480px] w-[480px]" />
 
       {/* Subtle Coordinate Watermark */}
       <div className="pointer-events-none absolute left-8 top-6 hidden select-none items-center gap-2 text-[#557945]/70 lg:flex">

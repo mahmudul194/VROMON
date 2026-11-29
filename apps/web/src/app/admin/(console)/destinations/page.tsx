@@ -8,13 +8,13 @@ import {
   Edit3,
   ExternalLink,
   Image as ImageIcon,
-  Loader2,
   MapPin,
   Plus,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { adminApiFetch } from '@/lib/api';
 import { useAdmin } from '../_components/AdminContext';
 import {
@@ -887,7 +887,7 @@ export default function AdminDestinationsPage() {
                 disabled={saving}
                 className="flex-1"
               >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saving && <VromonCompassLoader size="inline" tone="light" />}
                 <span>{panelMode === 'create' ? 'Create destination' : 'Save destination'}</span>
               </PrimaryButton>
             </div>

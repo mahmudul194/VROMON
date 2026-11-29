@@ -10,7 +10,6 @@ import {
   Clock,
   CloudSun,
   Download,
-  Loader2,
   MapPin,
   Share2,
   Sparkles,
@@ -22,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { DestinationMap } from '@/components/DestinationMap';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 function ItineraryInner() {
   const router = useRouter();
@@ -200,9 +200,9 @@ function ItineraryInner() {
             </div>
             <div className="absolute inset-3 animate-ping rounded-full bg-[#B0F3A8]/35 opacity-35" />
 
-            <div className="relative z-10 flex h-36 w-36 items-center justify-center rounded-full bg-white/95 shadow-xl backdrop-blur-md">
+            <div className="relative z-10 flex h-36 w-36 items-center justify-center rounded-full bg-white shadow-xl">
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#145219]/10 via-transparent to-[#FFCB3D]/25" />
-              <div className="relative z-20 animate-pulse text-[#145219]">
+              <div className="vromon-needle-sweep relative z-20 text-[#145219]" style={{ transformOrigin: 'center' }}>
                 <svg
                   className="h-20 w-20 drop-shadow-sm"
                   fill="none"
@@ -261,7 +261,7 @@ function ItineraryInner() {
             </div>
             <div className="h-0.5 w-3 rounded-full bg-[#C1C9BB]" />
             <div className="flex items-center gap-1.5 rounded-full bg-[#145219] px-3.5 py-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white shadow-sm">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFCB3D]" />
+              <VromonCompassLoader size="inline" tone="amber" />
               <span>Route Logic</span>
             </div>
             <div className="h-0.5 w-3 rounded-full bg-[#C1C9BB]" />
@@ -522,13 +522,7 @@ function ItineraryInner() {
 
 export default function ItineraryPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-        </div>
-      }
-    >
+    <Suspense fallback={<VromonCompassLoader size="page" label="Curating your day-by-day plan..." />}>
       <ItineraryInner />
     </Suspense>
   );

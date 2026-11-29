@@ -8,13 +8,13 @@ import {
   Bookmark,
   Calendar,
   Compass,
-  Loader2,
   MapPin,
   Plus,
   Trash2,
   Wallet,
   WifiOff,
 } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
@@ -106,9 +106,7 @@ export default function TripsPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-      </div>
+      <VromonCompassLoader size="page" label="Loading saved expeditions..." />
     );
   }
 

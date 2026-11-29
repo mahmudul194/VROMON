@@ -14,7 +14,6 @@ import {
   Eye,
   EyeOff,
   Landmark,
-  Loader2,
   Lock,
   Mail,
   MapPin,
@@ -30,6 +29,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, GOOGLE_OAUTH_URL } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 const CITIES = [
   'Dhaka',
@@ -590,7 +590,7 @@ function RegisterInner() {
                   </span>
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFCB3D] text-[#251a00] transition-transform group-hover:translate-x-0.5">
                     {loading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <VromonCompassLoader size="inline" tone="dark" />
                     ) : (
                       <ArrowRight className="h-4 w-4" />
                     )}
@@ -661,7 +661,7 @@ function RegisterInner() {
                   <span>{loading ? 'Verifying...' : 'Verify & Activate Account'}</span>
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFCB3D] text-[#251a00]">
                     {loading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <VromonCompassLoader size="inline" tone="dark" />
                     ) : (
                       <ArrowRight className="h-4 w-4" />
                     )}
@@ -703,8 +703,8 @@ function RegisterInner() {
 
         {/* RIGHT PANEL (7 cols): Stitch Curated Visual Showcase Mosaic */}
         <div className="relative hidden flex-col justify-between overflow-hidden rounded-[40px] bg-gradient-to-br from-[#1F2A1F] via-[#1A381C] to-[#2F6B2F] p-8 text-white shadow-[0_24px_80px_rgba(31,42,31,0.22)] lg:col-span-7 lg:flex lg:p-12">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#FFCB3D]/10 blur-3xl" />
-          <div className="pointer-events-none absolute -left-20 bottom-12 h-80 w-80 rounded-full bg-[#b7f2a9]/10 blur-3xl" />
+          <div className="vromon-glow-amber pointer-events-none -right-24 -top-24 h-96 w-96" />
+          <div className="vromon-glow-green pointer-events-none -left-20 bottom-12 h-80 w-80" />
 
           {/* Top Row: Standalone Logo & Pill */}
           <div className="relative z-10 flex items-center justify-between">
@@ -861,13 +861,7 @@ function RegisterInner() {
 
 export default function RegisterPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-        </div>
-      }
-    >
+    <Suspense fallback={<VromonCompassLoader size="page" label="Preparing explorer setup..." />}>
       <RegisterInner />
     </Suspense>
   );

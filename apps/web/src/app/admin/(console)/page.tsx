@@ -7,12 +7,12 @@ import {
   Cpu,
   Database,
   Download,
-  Loader2,
   MapPin,
   Server,
   TrendingUp,
   Zap,
 } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import {
   Area,
   AreaChart,
@@ -383,7 +383,7 @@ export default function AdminOverviewPage() {
           <div className="relative mt-5 h-[290px] w-full">
             {chartLoading && (
               <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/60">
-                <Loader2 className="h-6 w-6 animate-spin text-[#2F6B2F]" />
+                <VromonCompassLoader size="card" label="Refreshing metrics..." />
               </div>
             )}
             <ResponsiveContainer width="100%" height="100%">
@@ -684,7 +684,7 @@ export default function AdminOverviewPage() {
             disabled={healthLoading}
             className="mt-5 w-full"
           >
-            {healthLoading && <Loader2 className="h-4 w-4 animate-spin text-[#2F6B2F]" />}
+            {healthLoading && <VromonCompassLoader size="inline" tone="green" />}
             <span>{healthLoading ? 'Running diagnostics...' : 'Run diagnostics'}</span>
           </SecondaryButton>
         </Card>

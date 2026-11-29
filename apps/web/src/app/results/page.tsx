@@ -12,7 +12,6 @@ import {
   CloudSun,
   Compass,
   GitCompare,
-  Loader2,
   MapPin,
   RotateCcw,
   SlidersHorizontal,
@@ -26,6 +25,7 @@ import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 const MONTH_NAMES = [
   '',
@@ -310,7 +310,7 @@ function ResultsInner() {
                         <Check className="h-4 w-4" strokeWidth={2.5} />
                       </div>
                     ) : isActive ? (
-                      <Loader2 className="h-6 w-6 shrink-0 animate-spin text-[#145219]" />
+                      <VromonCompassLoader size="inline" tone="green" />
                     ) : (
                       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E5F2E0]">
                         <div className="h-3 w-3 rounded-full bg-white" />
@@ -986,7 +986,7 @@ function ResultsInner() {
                           <FeasibilityBadge status={item.feasibility_status} />
                         </div>
 
-                        <div className="absolute right-3.5 top-3.5 rounded-2xl bg-white/95 p-1.5 shadow-md backdrop-blur-sm">
+                        <div className="absolute right-3.5 top-3.5 rounded-2xl bg-white/95 p-1.5 shadow-md">
                           <ScoreRing score={item.scores.final_score} size={56} />
                         </div>
 
@@ -1249,13 +1249,7 @@ function ResultsInner() {
 
 export default function ResultsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-        </div>
-      }
-    >
+    <Suspense fallback={<VromonCompassLoader size="page" label="Scoring Bangladesh destinations..." />}>
       <ResultsInner />
     </Suspense>
   );

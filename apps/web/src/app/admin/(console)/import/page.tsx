@@ -2,7 +2,8 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, CloudUpload, FileJson, Loader2, Sparkles } from 'lucide-react';
+import { CheckCircle2, CloudUpload, FileJson, Sparkles } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { adminApiFetch } from '@/lib/api';
 import { errorMessage } from '../_components/admin-utils';
 import {
@@ -219,7 +220,7 @@ export default function AdminDatasetImportPage() {
               </SecondaryButton>
 
               <PrimaryButton type="submit" disabled={submitting || !preview.valid}>
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitting && <VromonCompassLoader size="inline" tone="light" />}
                 <span>Upload &amp; Upsert Records</span>
               </PrimaryButton>
             </div>

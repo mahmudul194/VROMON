@@ -9,7 +9,6 @@ import {
   CloudSun,
   Eye,
   EyeOff,
-  Loader2,
   Lock,
   Mail,
   ShieldCheck,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, GOOGLE_OAUTH_URL } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 function LoginInner() {
   const router = useRouter();
@@ -330,7 +330,7 @@ function LoginInner() {
                 </span>
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB3D] text-[#251a00] transition-transform duration-200 group-hover:translate-x-0.5">
                   {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <VromonCompassLoader size="inline" tone="dark" />
                   ) : (
                     <ArrowRight className="h-4 w-4" />
                   )}
@@ -391,13 +391,7 @@ function LoginInner() {
 
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-        </div>
-      }
-    >
+    <Suspense fallback={<VromonCompassLoader size="page" label="Preparing sign in..." />}>
       <LoginInner />
     </Suspense>
   );

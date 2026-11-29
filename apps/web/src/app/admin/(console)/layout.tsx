@@ -11,7 +11,6 @@ import {
   Compass,
   FileText,
   LayoutGrid,
-  Loader2,
   LogOut,
   Menu,
   Search,
@@ -20,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
+import { PageTransition } from '@/components/MotionPrimitives';
 import { AdminContext } from './_components/AdminContext';
 import { initialOf, type AdminIdentity, type HealthReport } from './_components/admin-utils';
 
@@ -139,9 +140,8 @@ export default function AdminConsoleLayout({ children }: { children: React.React
 
   if (checkingAuth || !admin || !contextValue) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#E5F0E0]">
-        <Loader2 className="h-9 w-9 animate-spin text-[#2F6B2F]" />
-        <p className="text-[15px] font-semibold text-[#557945]">Loading Admin Console...</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#E5F0E0]">
+        <VromonCompassLoader size="page" label="Loading Admin Console..." />
       </div>
     );
   }
@@ -347,7 +347,9 @@ export default function AdminConsoleLayout({ children }: { children: React.React
 
         {/* Main Content Area */}
         <div className="lg:pl-[260px]">
-          <div className="mx-auto w-full max-w-[1600px] p-6 xl:p-8">{children}</div>
+          <div className="mx-auto w-full max-w-[1600px] p-6 xl:p-8">
+            <PageTransition transitionKey={pathname ?? 'admin'}>{children}</PageTransition>
+          </div>
         </div>
       </div>
     </AdminContext.Provider>

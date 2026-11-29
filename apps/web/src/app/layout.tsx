@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import React, { Suspense } from 'react';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
@@ -6,6 +7,7 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { AuthStatusBanners } from '@/components/AuthStatusBanners';
+import { PageTransition, TopRouteProgress } from '@/components/MotionPrimitives';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -24,9 +26,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={inter.className}>
       <body className="min-h-screen flex flex-col bg-[#E5F0E0] text-[16px] md:text-[18px] font-normal text-[#1F2A1F]">
         <AuthProvider>
+          <Suspense fallback={null}>
+            <TopRouteProgress />
+          </Suspense>
           <Navbar />
           <OfflineBanner />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1">
+            <PageTransition>{children}</PageTransition>
+          </main>
           <Footer />
           <AuthStatusBanners />
         </AuthProvider>

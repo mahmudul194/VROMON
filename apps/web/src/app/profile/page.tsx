@@ -16,7 +16,6 @@ import {
   Contact,
   KeyRound,
   Laptop,
-  Loader2,
   MailCheck,
   MapPin,
   Monitor,
@@ -31,6 +30,7 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 
@@ -417,9 +417,7 @@ export default function ProfilePage() {
 
   if (loading || (user && !form)) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-      </div>
+      <VromonCompassLoader size="page" label="Loading explorer profile..." />
     );
   }
 
@@ -890,7 +888,7 @@ export default function ProfilePage() {
                   disabled={pwBusy || !currentPassword || !newPassword}
                   className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#2F6B2F] px-6 py-3 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#145219] disabled:opacity-55 sm:self-auto"
                 >
-                  {pwBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {pwBusy && <VromonCompassLoader size="inline" tone="light" />}
                   Update password
                 </button>
               </div>
@@ -1092,7 +1090,7 @@ export default function ProfilePage() {
                   disabled={saving}
                   className="inline-flex items-center gap-2 rounded-full bg-[#2F6B2F] px-7 py-2.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#145219] disabled:opacity-60"
                 >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  {saving ? <VromonCompassLoader size="inline" tone="light" /> : <Check className="h-4 w-4" />}
                   Save changes
                 </button>
               </div>
@@ -1156,7 +1154,7 @@ export default function ProfilePage() {
                 disabled={deleteBusy || !deleteSecret}
                 className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#BA1A1A] text-[15px] font-semibold text-white hover:bg-[#93000A] disabled:opacity-55"
               >
-                {deleteBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {deleteBusy && <VromonCompassLoader size="inline" tone="light" />}
                 Delete forever
               </button>
             </div>

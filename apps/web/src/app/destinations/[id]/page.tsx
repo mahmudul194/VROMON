@@ -12,7 +12,6 @@ import {
   CloudSun,
   Compass,
   GitCompare,
-  Loader2,
   MapPin,
   ShieldCheck,
   Sparkles,
@@ -32,6 +31,7 @@ import { CostChart } from '@/components/CostChart';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
 import { getPhotoCredit } from '@/lib/photo-credits';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 const MONTH_SHORT = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -90,11 +90,7 @@ export default function DestinationDetailPage() {
   }, [dest, days, optimalTransport]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-      </div>
-    );
+    return <VromonCompassLoader size="page" label="Loading destination dossier..." />;
   }
 
   if (!dest || !budgetCheck || !timeCheck) {

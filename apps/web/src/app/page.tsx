@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { Reveal } from '@/components/MotionPrimitives';
 
 const QUICK_CHIPS = [
   { label: 'Weekend in Sylhet under 8000', tag: 'budget' },
@@ -149,11 +150,11 @@ export default function HomePage() {
 
   return (
     <div className="relative overflow-hidden bg-[#E5F0E0]">
-      {/* Ambient Blurred Background Blobs starting right from y=0 behind navbar */}
+      {/* Zero-cost GPU radial ambient glows starting at y=0 behind navbar */}
       <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1120px] overflow-hidden z-0">
-        <div className="absolute -top-44 -left-24 h-[640px] w-[640px] rounded-full bg-[#5D9253] opacity-30 blur-[130px]" />
-        <div className="absolute -top-36 -right-24 h-[600px] w-[600px] rounded-full bg-[#FFCB3D] opacity-35 blur-[140px]" />
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 h-[480px] w-[680px] rounded-full bg-[#557945] opacity-20 blur-[150px]" />
+        <div className="vromon-glow-green absolute -top-44 -left-24 h-[640px] w-[640px]" />
+        <div className="vromon-glow-amber absolute -top-36 -right-24 h-[600px] w-[600px]" />
+        <div className="vromon-glow-olive absolute bottom-10 left-1/2 -translate-x-1/2 h-[480px] w-[680px]" />
       </div>
 
       {/* HERO SECTION */}
@@ -333,13 +334,16 @@ export default function HomePage() {
         {/* TILTED 5-CARD PHOTO ARC + FLOATING GLASS BADGES */}
         <div className="relative mx-auto mt-14 max-w-6xl">
           {/* Floating Left Badge */}
-          <div className="hidden md:flex absolute left-6 -top-4 z-20 items-center gap-2.5 rounded-full bg-white/90 backdrop-blur-xl border border-white px-5 py-2.5 shadow-[0_16px_40px_rgba(31,42,31,0.12)]">
+          <div className="vromon-float-slow hidden md:flex absolute left-6 -top-4 z-20 items-center gap-2.5 rounded-full bg-white/95 border border-white px-5 py-2.5 shadow-[0_16px_40px_rgba(31,42,31,0.12)]">
             <span className="inline-block h-5 w-5 rounded-full border-[3px] border-[#2F6B2F] border-t-[#FFCB3D]" />
             <span className="text-[14px] font-semibold text-[#1F2A1F]">6-factor AI scoring</span>
           </div>
 
           {/* Floating Right Badge */}
-          <div className="hidden md:flex absolute right-6 -top-2 z-20 items-center gap-2.5 rounded-full bg-white/90 backdrop-blur-xl border border-white px-5 py-2.5 shadow-[0_16px_40px_rgba(31,42,31,0.12)]">
+          <div
+            className="vromon-float-slow hidden md:flex absolute right-6 -top-2 z-20 items-center gap-2.5 rounded-full bg-white/95 border border-white px-5 py-2.5 shadow-[0_16px_40px_rgba(31,42,31,0.12)]"
+            style={{ animationDelay: '1.3s' }}
+          >
             <span className="h-2.5 w-2.5 rounded-full bg-[#5D9253] ring-4 ring-[#5D9253]/25" />
             <span className="text-[14px] font-semibold text-[#1F2A1F]">Fits your budget</span>
           </div>
@@ -357,7 +361,7 @@ export default function HomePage() {
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-                <div className="absolute bottom-3 left-3 right-3 flex h-11 items-center justify-between rounded-full bg-white/90 backdrop-blur-md px-3.5 shadow-md">
+                <div className="absolute bottom-3 left-3 right-3 flex h-11 items-center justify-between rounded-full bg-white/95 px-3.5 shadow-md">
                   <span className="truncate text-[14px] font-semibold text-[#1F2A1F]">{card.name}</span>
                   <span className="rounded-full bg-[#2F6B2F] px-2.5 py-0.5 text-[14px] font-bold text-white shrink-0">
                     {card.score}
@@ -370,7 +374,7 @@ export default function HomePage() {
       </section>
 
       {/* SECTION 1: MARQUEE STATS STRIP */}
-      <section className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6">
+      <Reveal className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6">
         <div className="rounded-[36px] bg-white px-6 py-10 shadow-[0_20px_60px_rgba(31,42,31,0.10)]">
           <div className="grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-0">
             {[
@@ -402,7 +406,7 @@ export default function HomePage() {
           <Leaf className="h-4 w-4 text-[#2F6B2F]" strokeWidth={2} />
           <span>Built for travelers in Bangladesh</span>
         </div>
-      </section>
+      </Reveal>
 
       {/* SECTION 2: HOW IT WORKS */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-10">
@@ -777,7 +781,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="relative z-10 m-4 rounded-[22px] bg-white/15 backdrop-blur-lg border border-white/30 p-5 text-white">
+                <div className="relative z-10 m-4 rounded-[22px] bg-[#1F2A1F]/80 border border-white/20 p-5 text-white">
                   <h3 className="text-[24px] font-semibold leading-tight truncate">{dest.name}</h3>
                   <p className="mt-1 text-[14px] text-white/85 truncate">
                     {dest.division} · {dest.min_hours_needed}h min
@@ -798,9 +802,9 @@ export default function HomePage() {
       )}
 
       {/* SECTION 5: ALGORITHMIC TRANSPARENCY (DARK DONUT CARD) */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
+      <Reveal className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10">
         <div className="relative overflow-hidden rounded-[44px] bg-[#1F2A1F] px-6 py-12 sm:px-12 sm:py-16 lg:px-16 text-white shadow-[0_28px_70px_rgba(31,42,31,0.28)]">
-          <div className="pointer-events-none absolute -top-32 -right-24 h-96 w-96 rounded-full bg-[#5D9253] opacity-20 blur-[120px]" />
+          <div className="vromon-glow-green pointer-events-none absolute -top-32 -right-24 h-96 w-96 opacity-75" />
 
           <div className="relative z-10 grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             {/* Multi-segment Donut */}
@@ -873,7 +877,7 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* SECTION 6: TESTIMONIALS */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
@@ -958,9 +962,9 @@ export default function HomePage() {
       </section>
 
       {/* SECTION 7: FINAL CTA BANNER */}
-      <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+      <Reveal className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="relative overflow-hidden rounded-[44px] bg-gradient-to-br from-[#2F6B2F] to-[#5D9253] px-6 py-16 sm:px-12 text-center text-white shadow-[0_28px_70px_rgba(47,107,47,0.32)]">
-          <div className="pointer-events-none absolute -top-20 -right-20 h-80 w-80 rounded-full bg-[#FFCB3D] opacity-35 blur-[100px]" />
+          <div className="vromon-glow-amber pointer-events-none absolute -top-20 -right-20 h-80 w-80" />
           <div className="relative z-10 mx-auto max-w-2xl">
             <h2 className="text-[32px] md:text-[40px] font-bold leading-tight tracking-tight">
               Your next trip starts with one sentence.
@@ -997,7 +1001,7 @@ export default function HomePage() {
             </form>
           </div>
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }

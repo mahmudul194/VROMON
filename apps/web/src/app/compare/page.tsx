@@ -11,7 +11,6 @@ import {
   Download,
   GitCompare,
   Home,
-  Loader2,
   MapPin,
   Plus,
   Share2,
@@ -22,6 +21,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import {
   Legend,
   PolarAngleAxis,
@@ -204,9 +204,7 @@ function CompareInner() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-      </div>
+      <VromonCompassLoader size="page" label="Comparing destinations..." />
     );
   }
 
@@ -628,9 +626,7 @@ export default function ComparePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#2F6B2F]" />
-        </div>
+        <VromonCompassLoader size="page" label="Preparing comparison matrix..." />
       }
     >
       <CompareInner />

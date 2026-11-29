@@ -3,9 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, Lock, ShieldCheck, Timer, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, Timer, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 export function SessionExpiredGatewayCard({
   onDismiss,
@@ -172,7 +173,7 @@ export function SessionExpiredGatewayCard({
             className="group flex h-14 w-full items-center justify-between rounded-full bg-[#145219] py-2 pl-6 pr-2.5 text-[16px] font-semibold text-white shadow-[0_12px_30px_rgba(20,82,25,0.22)] transition hover:bg-[#2F6B2F] disabled:opacity-65"
           >
             <span className="flex items-center gap-2">
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting && <VromonCompassLoader size="inline" tone="light" />}
               <span>Log back in</span>
             </span>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F] shadow-sm transition-transform group-hover:translate-x-0.5">

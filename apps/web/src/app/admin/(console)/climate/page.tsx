@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, CloudSun, Loader2, Search, Star } from 'lucide-react';
+import { Check, CloudSun, Search, Star } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { adminApiFetch } from '@/lib/api';
 import { useAdmin } from '../_components/AdminContext';
 import {
@@ -293,7 +294,7 @@ export default function AdminClimatePage() {
                           }`}
                         >
                           {savingMonth === m.month_no ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <VromonCompassLoader size="inline" tone="light" />
                           ) : (
                             <Check className="h-4 w-4" />
                           )}

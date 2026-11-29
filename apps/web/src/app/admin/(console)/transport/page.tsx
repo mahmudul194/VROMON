@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Download, Loader2, Search, Train } from 'lucide-react';
+import { Check, Download, Search, Train } from 'lucide-react';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { adminApiFetch } from '@/lib/api';
 import { useAdmin } from '../_components/AdminContext';
 import { downloadCsv, errorMessage, formatNumber } from '../_components/admin-utils';
@@ -297,7 +298,7 @@ export default function AdminTransportPage() {
                             }`}
                           >
                             {savingId === row.transport_id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <VromonCompassLoader size="inline" tone="light" />
                             ) : (
                               <Check className="h-4 w-4" />
                             )}

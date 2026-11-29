@@ -10,12 +10,12 @@ import {
   Database,
   Eye,
   EyeOff,
-  Loader2,
   Lock,
   Mail,
   ShieldCheck,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -64,9 +64,9 @@ export default function AdminLoginPage() {
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#E5F0E0] px-4 py-12 sm:px-6">
-      {/* Ambient Background Blobs */}
-      <div className="pointer-events-none absolute -left-32 -top-32 h-[480px] w-[480px] rounded-full bg-[#5D9253]/30 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-32 -right-32 h-[480px] w-[480px] rounded-full bg-[#FFCB3D]/35 blur-[120px]" />
+      {/* Ambient Background Glows (compositor-safe gradients) */}
+      <div className="vromon-glow-green pointer-events-none -left-32 -top-32 h-[480px] w-[480px]" />
+      <div className="vromon-glow-amber pointer-events-none -bottom-32 -right-32 h-[480px] w-[480px]" />
 
       {/* Top Back Link */}
       <div className="relative z-10 mb-6 flex w-full max-w-[480px] items-center justify-between">
@@ -163,7 +163,7 @@ export default function AdminLoginPage() {
             className="group mt-2 flex h-14 w-full items-center justify-between rounded-full bg-[#145219] pl-6 pr-2.5 text-[16px] font-semibold text-white shadow-[0_12px_30px_rgba(20,82,25,0.24)] transition hover:bg-[#2F6B2F] disabled:opacity-65"
           >
             <span className="flex items-center gap-2">
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading && <VromonCompassLoader size="inline" tone="light" />}
               <span>{loading ? 'Verifying credentials...' : 'Enter Admin Console'}</span>
             </span>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F] transition-transform group-hover:translate-x-0.5">
