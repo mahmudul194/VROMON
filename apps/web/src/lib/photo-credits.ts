@@ -8,387 +8,453 @@ export interface PhotoCredit {
 export const DESTINATION_PHOTO_CREDITS: Record<string, PhotoCredit> = {
   "Dhaka": {
     "imageUrl": "/images/destinations/dhaka.jpg",
-    "author": "Nayeemibnmatiur",
-    "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:500_years_old_pond_is_enriched_with_its_history_Dhaka,_Bangladesh.jpg"
+    "author": "Shmunmun",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lalbagh_Kella_(Lalbagh_Fort)_Dhaka_Bangladesh_2011_15.JPG"
   },
   "Gazipur": {
     "imageUrl": "/images/destinations/gazipur.jpg",
-    "author": "MamunSheikh121",
+    "author": "Azim Khan Ronnie",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Asian_Openbill_Stork_(_Anastomus_oscitans)_in_Gazipur,_Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Gazipur_Safari_Park.jpg"
   },
   "Sonargaon": {
     "imageUrl": "/images/destinations/sonargaon.jpg",
-    "author": "Wasiul Bahar",
+    "author": "Dolon Prova",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Craft_fair_and_folk_festival_Bangladesh_2024_at_Sonargaon_folk_museum_14.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Panam_Nagar_(2).jpg"
   },
   "Narsingdi": {
     "imageUrl": "/images/destinations/narsingdi.jpg",
-    "author": "Ifteebd10",
+    "author": "Redmin",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BDRCS_Narsingdi_Unit.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wari-Bateshwar_Museum,_Narsingdi,_Bangladesh_01.jpg"
   },
   "Manikganj": {
     "imageUrl": "/images/destinations/manikganj.jpg",
-    "author": "Tanvir Rahman",
+    "author": "Tanvir and Asraful Alam",
     "license": "CC BY-SA 3.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aricha_Ghat,_Shivalaya,_Manikganj,_Bangladesh_(32).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Baliati_Palace,_Saturia,_Manikganj_(26).jpg"
   },
   "Munshiganj": {
     "imageUrl": "/images/destinations/munshiganj.jpg",
-    "author": "Mahmudul Miraz",
+    "author": "Rayhan Ahmed",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A-Lone-Sparrow-Munshiganj-Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Idrakpur_kella_03.jpg"
   },
   "Tangail": {
     "imageUrl": "/images/destinations/tangail.jpg",
-    "author": "Nahid Sultan",
+    "author": "SAKIBUZZAMAN",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Green_June_beetle,_Tangail,_Bangladesh_02.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mohera_Jamidar_House,_Tangail.jpg"
   },
   "Kishoreganj": {
     "imageUrl": "/images/destinations/kishoreganj.jpg",
-    "author": "Rafyrahmn",
+    "author": "Frameofashik",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kishoreganj_City.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nikli_Haor_10.jpg"
   },
   "Faridpur": {
     "imageUrl": "/images/destinations/faridpur.jpg",
-    "author": "মোঃ সাকিবুল হাসান",
-    "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Bailey_Bridge_located_in_Faridpur.jpg"
+    "author": "Rakibul Islam Biswas",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mothurapur_2.jpg"
   },
   "Gopalganj": {
     "imageUrl": "/images/destinations/gopalganj.jpg",
-    "author": "Md. Musavvir Mahmud",
+    "author": "Pinu Rahman",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Building_2_of_Gopalganj_Temple.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%AC%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A6%AC%E0%A6%A8%E0%A7%8D%E0%A6%A7%E0%A7%81_%E0%A6%B6%E0%A7%87%E0%A6%96_%E0%A6%AE%E0%A7%81%E0%A6%9C%E0%A6%BF%E0%A6%AC%E0%A7%81%E0%A6%B0_%E0%A6%B0%E0%A6%B9%E0%A6%AE%E0%A6%BE%E0%A6%A8_%E0%A6%8F%E0%A6%B0_%E0%A6%B8%E0%A6%AE%E0%A6%BE%E0%A6%A7%E0%A6%BF%E0%A6%B8%E0%A7%8C%E0%A6%A7.jpg"
   },
   "Madaripur": {
     "imageUrl": "/images/destinations/madaripur.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2023-12-30_Sheikh_Hasina_rally,_Kalkini_Upazila_Awami_League,_Madaripur,_Bangladesh_(PID-0011672).jpg"
+    "author": "LM Tanzil",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A6%BE%E0%A6%B0%E0%A7%80%E0%A6%AA%E0%A7%81%E0%A6%B0_%E0%A6%B6%E0%A6%95%E0%A7%81%E0%A6%A8%E0%A6%BF_%E0%A6%B2%E0%A7%87%E0%A6%95.jpg"
   },
   "Rajbari": {
     "imageUrl": "/images/destinations/rajbari.jpg",
-    "author": "Sakib8785",
-    "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boropul,_Rajbari_(R710).jpg"
+    "author": "Biswarup Ganguly",
+    "license": "CC BY 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Desi_Boat_-_River_Padma_-_Rajbari-Dhaka_2015-05-29_1404.JPG"
   },
   "Shariatpur": {
     "imageUrl": "/images/destinations/shariatpur.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Groundbreaking_ceremony_for_Padma_Bridge_Museum,_Jajira,_Shariatpur,_2026-05-11.jpg"
+    "author": "Azim Khan Ronnie",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Padma_Bridge_03.jpg"
   },
   "Chattogram": {
     "imageUrl": "/images/destinations/chattogram.jpg",
-    "author": "Abdullah Al Durrani Sony",
+    "author": "Motiur Rahman Oni",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Administrative_building_at_University_of_Chattogram_(13).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Patenga_Sea_Beach,_Chittagong_08.jpg"
   },
   "Cox's Bazar": {
     "imageUrl": "/images/destinations/cox-s-bazar.jpg",
-    "author": "Kritzolina",
+    "author": "mr.saun",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sunset_Cox%27s_Bazar_Sea_Beach_255645.jpg"
+  },
+  "Saint Martin's Island": {
+    "imageUrl": "/images/destinations/saint-martins-island.jpg",
+    "author": "Tanvir Rahat",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:At_the_beach_of_Cox%27s_Bazar_02.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Saint_Martin%27s_Island,_Cox%27s_Bazar,_Bangladesh_3.jpg"
   },
   "Bandarban": {
     "imageUrl": "/images/destinations/bandarban.jpg",
-    "author": "Hossain Al Wasi",
-    "license": "CC BY 2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bandarban,_Bangladesh.jpg"
+    "author": "Moheen Reeyad",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nilgiri_Hill_Resort,_Nilgiri,_Bandarban_(9789).jpg"
   },
   "Brahmanbaria": {
     "imageUrl": "/images/destinations/brahmanbaria.jpg",
-    "author": "FahimHP",
+    "author": "Kaziarifujjaman95",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Bridge,_Brahmanbaria,_Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Traditional_Boat_Race,_Brahmanbaria.jpg"
   },
   "Chandpur": {
     "imageUrl": "/images/destinations/chandpur.jpg",
     "author": "Radman Siddiki",
     "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boats_at_Mole_Head_in_Chandpur_06.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boats_at_Mole_Head_in_Chandpur_05.jpg"
   },
   "Cumilla": {
     "imageUrl": "/images/destinations/cumilla.jpg",
-    "author": "CAPTAIN RAJU",
-    "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangladesh_Betar_(Lalmai,Cumilla)_in_2021.03.jpg"
+    "author": "Toufique E Joarder",
+    "license": "CC BY 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shalvan_Vihara_(15108060312).jpg"
   },
   "Feni": {
     "imageUrl": "/images/destinations/feni.jpg",
-    "author": "ROCKY",
-    "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Black_rice_feni-21_%E2%80%94_DSC00261.jpg"
+    "author": "Bolideleoi",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Feni_River_Closure_Dam.jpg"
   },
   "Khagrachhari": {
     "imageUrl": "/images/destinations/khagrachhari.jpg",
-    "author": "MOHAMMAD SHAJAHAN Bangladesh",
+    "author": "Mahjuja Islam",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mass_Novice_ordination_program,_Ramgarh,_Khagrachari,_Bangladesh_(4581).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alu_Tila_Guha_khagrachari.jpg"
   },
   "Lakshmipur": {
     "imageUrl": "/images/destinations/lakshmipur.jpg",
-    "author": "আহসান হাবীব",
-    "license": "CC BY-SA 3.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Road_to_Dhaka_from_Lakshmipur_at_dust,_Photo--_Ahsan.jpg"
+    "author": "Redmin",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dalal_Bazar_Jomidar_Bari_02.jpg"
   },
   "Noakhali": {
     "imageUrl": "/images/destinations/noakhali.jpg",
-    "author": "Susanta2023",
+    "author": "Md Saiful Islam Khan (Aopu)",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Maijdee,Noakhal.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nijhum_Dwip.jpg"
   },
   "Sajek Valley": {
     "imageUrl": "/images/destinations/sajek-valley.jpg",
-    "author": "Rocky Masum",
+    "author": "G.B. G.Son",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_cottage_at_Sajek_Valley.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sajek_Valley_20161205.jpg"
+  },
+  "Kaptai Lake & Rangamati": {
+    "imageUrl": "/images/destinations/rangamati.jpg",
+    "author": "Anica Tabassum",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kaptai_lake,Rangamati,Bamgladesh.jpg"
   },
   "Sylhet": {
     "imageUrl": "/images/destinations/sylhet.jpg",
-    "author": "Moheen Reeyad",
+    "author": "S M Mahfuzul Islam Rahat",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangladesh_Tea_Research_Institute_(02).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ratargul_Swamp_Forest_in_Sylhet.jpg"
   },
   "Sreemangal": {
     "imageUrl": "/images/destinations/sreemangal.jpg",
     "author": "Kritzolina",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_tea_cabin_in_Sreemangal_04.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tea_gardens_in_Sreemangal_06.jpg"
   },
   "Habiganj": {
     "imageUrl": "/images/destinations/habiganj.jpg",
-    "author": "JIRCAS Library from Tsukuba, Japan",
-    "license": "CC BY 2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Flooded_River_At_Habiganj_%3D_%E3%83%8F%E3%83%93%E3%82%AC%E3%83%B3%E3%82%B8%E3%83%A5%E3%81%AE%E7%94%BA%E3%81%AE%E5%B7%9D%E3%81%AE%E6%B4%AA%E6%B0%B4_(35897144623).jpg"
+    "author": "ফজলুল জাহিদ পাভেল",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%B6%E0%A6%82%E0%A6%95%E0%A6%B0%E0%A6%AA%E0%A6%BE%E0%A6%B6%E0%A6%BE_%E0%A6%B6%E0%A6%BE%E0%A6%B9%E0%A7%80_%E0%A6%AE%E0%A6%B8%E0%A6%9C%E0%A6%BF%E0%A6%A6_%E0%A7%A7.jpg"
   },
   "Sunamganj": {
     "imageUrl": "/images/destinations/sunamganj.jpg",
-    "author": "Pannabd123",
+    "author": "Priom Pritom",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%27Bharbaahi%27_-_Tangua_Haor,_Sunamganj,_Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Artificial_lake_Niladri_at_Sunamganj.jpg"
+  },
+  "Tanguar Haor": {
+    "imageUrl": "/images/destinations/tanguar-haor.jpg",
+    "author": "Munirul Hasan",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tanguar_Haor_(%E0%A6%9F%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%81%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%B0_%E0%A6%B9%E0%A6%BE%E0%A6%93%E0%A6%B0).JPG"
   },
   "Barishal": {
     "imageUrl": "/images/destinations/barishal.jpg",
-    "author": "Joybd27",
-    "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:19th_century_Kathira_Baptist_Church_Agailjhara,_Barishal_4.jpg"
+    "author": "Aashaa",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Barisal_Guthia_Mosque_(1).jpg"
   },
   "Barguna": {
     "imageUrl": "/images/destinations/barguna.jpg",
-    "author": "Silver Blue",
-    "license": "CC BY-SA 2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Barguna_(16658301069).jpg"
+    "author": "Farhan Al Mostakim",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%AC%E0%A6%BF%E0%A6%AC%E0%A6%BF_%E0%A6%9A%E0%A6%BF%E0%A6%A8%E0%A6%BF_%E0%A6%B6%E0%A6%BE%E0%A6%B9%E0%A7%80_%E0%A6%AE%E0%A6%B8%E0%A6%9C%E0%A6%BF%E0%A6%A6.jpg"
   },
   "Bhola": {
     "imageUrl": "/images/destinations/bhola.jpg",
-    "author": "Nurunnaby Chowdhury (Hasive)",
+    "author": "Munmun.13",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bhola_District_Council_Office.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chor.Kukri-Mukri.3.jpg"
   },
   "Jhalokathi": {
     "imageUrl": "/images/destinations/jhalokathi.jpg",
     "author": "Lonely Explorer",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bhimruli_Floating_Guava_Market,_Jhalokathi,_Barisal.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bhimruli_Floating_Guava_Market,_Jhalokathi_(2).jpg"
   },
   "Kuakata": {
     "imageUrl": "/images/destinations/kuakata.jpg",
-    "author": "Salahuddin66",
-    "license": "CC BY-SA 3.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sea-Beach_Kuakata_Bangladesh_1.jpg"
+    "author": "Fahimrb",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kuakata_Sea_Beach.JPG"
   },
   "Pirojpur": {
     "imageUrl": "/images/destinations/pirojpur.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2019-03-23_Presentation_of_crest_to_S_M_Rezaul_Karim_by_Pirojpur_District_Association_at_Institution_of_Engineers_Bangladesh_auditorium_Dhaka_(PID-0039489).jpg"
+    "author": "Asifimtiaz4",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Baleshwar_river.jpg"
   },
   "Khulna": {
     "imageUrl": "/images/destinations/khulna.jpg",
-    "author": "MushfiqNil",
+    "author": "sumon talukder",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rupsha_river_in_Khulna_-_panoramio.jpg"
+  },
+  "Historic Mosque City of Bagerhat": {
+    "imageUrl": "/images/destinations/bagerhat.jpg",
+    "author": "Anup Sadi",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:7_No._Ghat,_Bhairab_River,_Khulna,_Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sixty_Dome_Mosque_at_Bagerhat_(4).jpg"
   },
   "Sundarbans": {
     "imageUrl": "/images/destinations/sundarbans.jpg",
-    "author": "Fabian Roudra Baroi",
+    "author": "Syed sajidul islam",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Captivated_Saltwater_Crocodiles_of_Sundarbans_01.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Sundarban_forest_river_channel,Bangladesh.jpg"
   },
   "Chuadanga": {
     "imageUrl": "/images/destinations/chuadanga.jpg",
-    "author": "CDC Global",
-    "license": "CC BY 2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_doctor_interviews_a_patient_during_a_cholera_outbreak_in_Chuadanga,_Bangladesh_in_2013.jpg"
+    "author": "ইমন",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%9A%E0%A7%81%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%A1%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A6%BE_%E0%A6%B6%E0%A6%B9%E0%A6%B0%E0%A7%87_%E0%A6%AE%E0%A6%BE%E0%A6%A5%E0%A6%BE%E0%A6%AD%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A6%BE_%E0%A6%A8%E0%A6%A6%E0%A7%80.jpg"
   },
   "Jashore": {
     "imageUrl": "/images/destinations/jashore.jpg",
-    "author": "Cayambe",
-    "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Airport_Jame_Mosque,_Jashore_Airport,_Bangladesh.jpg"
+    "author": "Munir Uddin Shamim",
+    "license": "CC BY-SA 3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Michael_Madhusudan_Dutta_Home_1.jpg"
   },
   "Jhenaidah": {
     "imageUrl": "/images/destinations/jhenaidah.jpg",
-    "author": "Yahya",
+    "author": "Md Abdul Wahab",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eid_Gah,_Jhenaidah,_2024.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%9C%E0%A7%8B%E0%A6%A1%E0%A6%BC_%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE_%E0%A6%AE%E0%A6%B8%E0%A6%9C%E0%A6%BF%E0%A6%A6,_%E0%A6%95%E0%A6%BE%E0%A6%B2%E0%A6%BF%E0%A6%97%E0%A6%9E%E0%A7%8D%E0%A6%9C-%E0%A6%9D%E0%A6%BF%E0%A6%A8%E0%A6%BE%E0%A6%87%E0%A6%A6%E0%A6%B9.jpg"
   },
   "Kushtia": {
     "imageUrl": "/images/destinations/kushtia.jpg",
-    "author": "Sakib8785",
-    "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:704_National_Highway_of_Bangladesh,_Barkhada,_Kushtia.jpg"
-  },
-  "Magura": {
-    "imageUrl": "/images/destinations/magura.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2017-03-21_Sheikh_Hasina_addresses_Awami_League_rally_Magura_District_Stadium.jpg"
+    "author": "Ifteebd10",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Musical_gathering_on_the_outside_of_Shilaidaha_Kuthibari,_Kushtia_2.jpg"
   },
   "Meherpur": {
     "imageUrl": "/images/destinations/meherpur.jpg",
-    "author": "Ashikul Islam Anik",
+    "author": "Hasib Sarker",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Foggy_Winter_Morning,_Meherpur,_Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mujibnagar_Muktijuddho_Smriti_Complex_(Mujibnagar_Memorial)2.jpg"
   },
   "Narail": {
     "imageUrl": "/images/destinations/narail.jpg",
-    "author": "Rounik Ghosh",
+    "author": "ProbuddhoG.",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Exterior_of_Narail_House_-_Decoration.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Narail_house_1.jpg"
   },
   "Satkhira": {
     "imageUrl": "/images/destinations/satkhira.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Narendra_Modi_visits_Jashoreswari_Kali_Mandir,_Satkhira,_Bangladesh_2021-03-27_(PID-0029753).jpg"
+    "author": "A junaid alam khan",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sundarban_Satkhira_Range_3.jpg"
   },
   "Bogura": {
     "imageUrl": "/images/destinations/bogura.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2026-04-20_Prime_Minister_Tarique_Rahman_speech_inaugurating_Bogura_City_Corporation,_Bogura.jpg"
-  },
-  "Joypurhat": {
-    "imageUrl": "/images/destinations/joypurhat.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Abdul_Malek_speech_Joypurhat_promotional_activities_2019-03-02_(PID-0039837).jpg"
+    "author": "Wiki Ruhan",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mahasthangarh_line.jpg"
   },
   "Naogaon": {
     "imageUrl": "/images/destinations/naogaon.jpg",
-    "author": "Md. Ahsanul Haque Nayem",
+    "author": "Kryesmin",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kusumba_Mosque,_Manda,_Naogaon_01.jpg"
+  },
+  "Somapura Mahavihara (Paharpur)": {
+    "imageUrl": "/images/destinations/paharpur.jpg",
+    "author": "Abdulmominbd",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Somapura_Mahavihara.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paharpur_Buddhist_Bihar.jpg"
   },
   "Natore": {
     "imageUrl": "/images/destinations/natore.jpg",
-    "author": "Masum-al-hasan",
+    "author": "Khalidrahman",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jute_field,_Halti_Beel,_Natore.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Uttara_Gana_Bhaban_1.jpg"
   },
   "Chapainawabganj": {
     "imageUrl": "/images/destinations/chapainawabganj.jpg",
-    "author": "Shamim Ahammed sumon",
+    "author": "Rocky Masum This work was made by Masum-al-Hasan Rocky and released under the license(s) stated below. Please feel free to use it for any purpose as long as you credit Masum-al-Hasan Rocky as author and follow the terms of the chosen license. If you use this work outside of the Wikimedia projects, I would very much like to get a note from you. Thanks!",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_mango_tree_at_Horticulture_at_Chapainawabganj,_Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Choto_Sona_Mosque_-_wide_view.jpg"
   },
   "Pabna": {
     "imageUrl": "/images/destinations/pabna.jpg",
-    "author": "DelwarHossain",
+    "author": "Shahriar Amin Fahim247",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brassica_oleracea_var_in_pabna,.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hardinge_Bridge_12.jpg"
   },
   "Rajshahi": {
     "imageUrl": "/images/destinations/rajshahi.jpg",
-    "author": "RockyMasum",
+    "author": "Tanweer Morshed",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_rajshahi.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shiva_temple_at_Puthia,_Rajshahi.JPG"
   },
   "Sirajganj": {
     "imageUrl": "/images/destinations/sirajganj.jpg",
-    "author": "Afifa Afrin",
-    "license": "CC BY-SA 3.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Goat_kid_in_char_of_Sirajganj,_Bangladesh_01.jpg"
+    "author": "Khalidrahman",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rabindra_Kachari_Bari_(Shahzadpur)_01.jpg"
   },
   "Dinajpur": {
     "imageUrl": "/images/destinations/dinajpur.jpg",
-    "author": "Pinu Rahman",
+    "author": "Shuvajit BD",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1._%E0%A6%95%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%A8%E0%A6%97%E0%A6%B0_%E0%A6%AE%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A6%BF%E0%A6%B0.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kantajew_Temple-Terracotta_2.jpg"
   },
   "Gaibandha": {
     "imageUrl": "/images/destinations/gaibandha.jpg",
-    "author": "Aashaa",
+    "author": "Afifa Afrin",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangladesh_Gaibandha_Char_Scene_(1).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Friendship_Centre_Gaibandha,_December_2016_03.jpg"
   },
   "Kurigram": {
     "imageUrl": "/images/destinations/kurigram.jpg",
-    "author": "Tanvir Rahat",
-    "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chopped_Amrapali_mango_on_a_tree,_Kurigram,_Bangladesh.jpg"
+    "author": "Nasif05",
+    "license": "CC BY 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dharla_bridge_kurigram.jpg"
   },
   "Lalmonirhat": {
     "imageUrl": "/images/destinations/lalmonirhat.jpg",
-    "author": "Noormsv",
+    "author": "Masnad",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Journey_Book_-_Photographs_of_Lalmonirhat,_Bangladesh_5.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%A4%E0%A6%BF%E0%A6%B8%E0%A7%8D%E0%A6%A4%E0%A6%BE_%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%B0%E0%A7%87%E0%A6%9C,_%E0%A6%B9%E0%A6%BE%E0%A6%A4%E0%A7%80%E0%A6%AC%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A7%E0%A6%BE,_%E0%A6%B2%E0%A6%BE%E0%A6%B2%E0%A6%AE%E0%A6%A8%E0%A6%BF%E0%A6%B0%E0%A6%B9%E0%A6%BE%E0%A6%9F%E0%A5%A4_Teesta_Barrage,Hatibandha,_Lalmonirhat.jpg"
   },
   "Nilphamari": {
     "imageUrl": "/images/destinations/nilphamari.jpg",
-    "author": "Press Information Department",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hasan_Mahmud_Keynote_Address_Nilphamari_Awami_League_Meeting_Dhaka_2023-03-05_(PID-0017471).jpg"
+    "author": "Jyotrirmoy Bishnu",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%9A%E0%A6%BF%E0%A6%A8%E0%A6%BF_%E0%A6%AE%E0%A6%B8%E0%A6%9C%E0%A6%BF%E0%A6%A6,_%E0%A6%B8%E0%A7%88%E0%A6%AF%E0%A6%BC%E0%A6%A6%E0%A6%AA%E0%A7%81%E0%A6%B0,_%E0%A6%A8%E0%A7%80%E0%A6%B2%E0%A6%AB%E0%A6%BE%E0%A6%AE%E0%A6%BE%E0%A6%B0%E0%A7%80.jpg"
   },
   "Panchagarh": {
     "imageUrl": "/images/destinations/panchagarh.jpg",
-    "author": "MD sajjad hossain photography",
+    "author": "Rakib Hasan75",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bengal_Fox_panchagarh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mirzapur_Shahi_Mosque_Panchagarh.jpg"
   },
   "Rangpur": {
     "imageUrl": "/images/destinations/rangpur.jpg",
-    "author": "Nahid Sultan",
+    "author": "Moniruzzaman Masum",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangladesh_Bank_Bhaban,_Rangpur_(03).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tajhat_Palace_48.JPG"
   },
   "Thakurgaon": {
     "imageUrl": "/images/destinations/thakurgaon.jpg",
-    "author": "Salim_Khandoker",
-    "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_government_residential_building_in_Thakurgaon,_Bangladesh._(02.03.2019)_.jpg"
+    "author": "Unknown authorUnknown author",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_traditional_mango_tree_of_Harinmari,_Baliadangi,_Thakurgaon.jpg"
   },
   "Mymensingh": {
     "imageUrl": "/images/destinations/mymensingh.jpg",
-    "author": "Baten6448",
+    "author": "Ibrahim Husain Meraj",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beautiful_Brahmaputra_River_in_Mymensingh,Bangladesh.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shashi_Lodge_(Present_Teachers%27_Training_College),_Mymensingh,_Bangladesh_07.JPG"
   },
   "Jamalpur": {
     "imageUrl": "/images/destinations/jamalpur.jpg",
     "author": "Anup Sadi",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Doyamoyee_Temple,_Jamalpur_(15).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Doyamoyee_Temple,_Jamalpur_(17).jpg"
   },
   "Netrokona": {
     "imageUrl": "/images/destinations/netrokona.jpg",
-    "author": "Anup Sadi",
+    "author": "Shubha Sarker",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangladesh_Ansar_office_Netrokona.jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bijoy_pur,_Susang_Durgapur.jpg"
+  },
+  "Birishiri (Susang Durgapur)": {
+    "imageUrl": "/images/destinations/birishiri.jpg",
+    "author": "RahatNir",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Netrokona_birishiri.jpg"
+  },
+  "Magura": {
+    "imageUrl": "/images/destinations/magura.jpg",
+    "author": "মোঃ সাকিবুল হাসান",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%A6%97%E0%A6%A1%E0%A6%BC%E0%A6%BE%E0%A6%87_%E0%A6%B8%E0%A7%87%E0%A6%A4%E0%A7%81_3.jpg"
+  },
+  "Joypurhat": {
+    "imageUrl": "/images/destinations/joypurhat.jpg",
+    "author": "Niloy Nasif",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gopinathpur_Temple_Entrance_in_Joypurhat.jpg"
   },
   "Sherpur": {
     "imageUrl": "/images/destinations/sherpur.jpg",
-    "author": "Richard Mortel",
+    "author": "Redmin",
     "license": "CC BY 4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kherua_Mosque,_1582,_Sherpur,_Bangladesh_(2).jpg"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gajini_Picnic_Spot.jpg"
+  },
+  "Rangamati": {
+    "imageUrl": "/images/destinations/rangamati.jpg",
+    "author": "Anica Tabassum",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kaptai_lake,Rangamati,Bamgladesh.jpg"
+  },
+  "Moulvibazar": {
+    "imageUrl": "/images/destinations/sreemangal.jpg",
+    "author": "Kritzolina",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tea_gardens_in_Sreemangal_06.jpg"
+  },
+  "Patuakhali": {
+    "imageUrl": "/images/destinations/kuakata.jpg",
+    "author": "Fahimrb",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kuakata_Sea_Beach.JPG"
+  },
+  "Bagerhat": {
+    "imageUrl": "/images/destinations/bagerhat.jpg",
+    "author": "Anup Sadi",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sixty_Dome_Mosque_at_Bagerhat_(4).jpg"
+  },
+  "Narayanganj": {
+    "imageUrl": "/images/destinations/sonargaon.jpg",
+    "author": "Dolon Prova",
+    "license": "CC BY-SA 4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Panam_Nagar_(2).jpg"
   }
 };
 

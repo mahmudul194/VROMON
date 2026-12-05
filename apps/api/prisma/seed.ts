@@ -10,7 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const prisma = new PrismaClient();
 
-// Local 64-district Wikimedia Commons photography mapped by destination / district
+// Local 70-destination curated Wikimedia Commons landmark photography
 const SPECIFIC_IMAGES: Record<string, string> = {
   Dhaka: '/images/destinations/dhaka.jpg',
   Gazipur: '/images/destinations/gazipur.jpg',
@@ -28,6 +28,7 @@ const SPECIFIC_IMAGES: Record<string, string> = {
   Shariatpur: '/images/destinations/shariatpur.jpg',
   Chattogram: '/images/destinations/chattogram.jpg',
   "Cox's Bazar": '/images/destinations/cox-s-bazar.jpg',
+  "Saint Martin's Island": '/images/destinations/saint-martins-island.jpg',
   Bandarban: '/images/destinations/bandarban.jpg',
   Brahmanbaria: '/images/destinations/brahmanbaria.jpg',
   Chandpur: '/images/destinations/chandpur.jpg',
@@ -37,12 +38,14 @@ const SPECIFIC_IMAGES: Record<string, string> = {
   Lakshmipur: '/images/destinations/lakshmipur.jpg',
   Noakhali: '/images/destinations/noakhali.jpg',
   'Sajek Valley': '/images/destinations/sajek-valley.jpg',
-  Rangamati: '/images/destinations/sajek-valley.jpg',
+  'Kaptai Lake & Rangamati': '/images/destinations/rangamati.jpg',
+  Rangamati: '/images/destinations/rangamati.jpg',
   Sylhet: '/images/destinations/sylhet.jpg',
   Sreemangal: '/images/destinations/sreemangal.jpg',
   Moulvibazar: '/images/destinations/sreemangal.jpg',
   Habiganj: '/images/destinations/habiganj.jpg',
   Sunamganj: '/images/destinations/sunamganj.jpg',
+  'Tanguar Haor': '/images/destinations/tanguar-haor.jpg',
   Barishal: '/images/destinations/barishal.jpg',
   Barguna: '/images/destinations/barguna.jpg',
   Bhola: '/images/destinations/bhola.jpg',
@@ -51,7 +54,8 @@ const SPECIFIC_IMAGES: Record<string, string> = {
   Patuakhali: '/images/destinations/kuakata.jpg',
   Pirojpur: '/images/destinations/pirojpur.jpg',
   Khulna: '/images/destinations/khulna.jpg',
-  Bagerhat: '/images/destinations/khulna.jpg',
+  'Historic Mosque City of Bagerhat': '/images/destinations/bagerhat.jpg',
+  Bagerhat: '/images/destinations/bagerhat.jpg',
   Sundarbans: '/images/destinations/sundarbans.jpg',
   Chuadanga: '/images/destinations/chuadanga.jpg',
   Jashore: '/images/destinations/jashore.jpg',
@@ -64,6 +68,7 @@ const SPECIFIC_IMAGES: Record<string, string> = {
   Bogura: '/images/destinations/bogura.jpg',
   Joypurhat: '/images/destinations/joypurhat.jpg',
   Naogaon: '/images/destinations/naogaon.jpg',
+  'Somapura Mahavihara (Paharpur)': '/images/destinations/paharpur.jpg',
   Natore: '/images/destinations/natore.jpg',
   Chapainawabganj: '/images/destinations/chapainawabganj.jpg',
   Pabna: '/images/destinations/pabna.jpg',
@@ -80,6 +85,7 @@ const SPECIFIC_IMAGES: Record<string, string> = {
   Mymensingh: '/images/destinations/mymensingh.jpg',
   Jamalpur: '/images/destinations/jamalpur.jpg',
   Netrokona: '/images/destinations/netrokona.jpg',
+  'Birishiri (Susang Durgapur)': '/images/destinations/birishiri.jpg',
   Sherpur: '/images/destinations/sherpur.jpg',
 };
 
