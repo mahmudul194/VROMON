@@ -104,6 +104,7 @@ export interface RecommendationItem {
   base_crowd: CrowdLevel;
   effective_crowd: CrowdLevel;
   scores: ScoreBreakdown;
+  is_explicit_target?: boolean;
   ai_reason: string;
   alternative_suggestion?: {
     destination_id: number;

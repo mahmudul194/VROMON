@@ -57,12 +57,29 @@ export class RecommendationsService {
         ? intent.inferred_days
         : input.days;
 
+    const normalizeText = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/['’`]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const targetNorm = intent.target_destination_hint
+      ? normalizeText(intent.target_destination_hint)
+      : '';
+    const hasExactNameTarget =
+      !!targetNorm && destinations.some((d) => normalizeText(d.name) === targetNorm);
+
     // Evaluate all candidates using pure math calculators
-    const evaluated: Array<{
+    type EvalEntry = {
       item: Omit<RecommendationItem, 'ai_reason' | 'alternative_suggestion'>;
       rawDest: any;
       isExplicitTarget: boolean;
-    }> = [];
+    };
+
+    const evaluated: EvalEntry[] = [];
+    const budgetRescuePool: EvalEntry[] = [];
 
     for (const dest of destinations) {
       const transportList = dest.transport_options.map((t) => ({
@@ -86,9 +103,15 @@ export class RecommendationsService {
         dest.min_hours_needed,
       );
 
+      const destNameNorm = normalizeText(dest.name);
+      const destDistrictNorm = normalizeText(dest.district);
       const isExplicitTarget =
-        !!intent.target_destination_hint &&
-        dest.name.toLowerCase() === intent.target_destination_hint.toLowerCase();
+        !!targetNorm &&
+        (hasExactNameTarget
+          ? destNameNorm === targetNorm
+          : destNameNorm.includes(targetNorm) ||
+            targetNorm.includes(destNameNorm) ||
+            destDistrictNorm === targetNorm);
 
       // FR-6: Eliminate places that need more time than user has (unless explicitly requested by name)
       if (!timeEval.is_feasible && !isExplicitTarget) {
@@ -104,11 +127,6 @@ export class RecommendationsService {
         foodCostPerPersonDay: Number(dest.food_cost_per_person_day),
         localFeesPerPerson: Number(dest.local_fees_per_person),
       });
-
-      // FR-4: Discard >25% over budget (unless explicitly targeted by user so we can tell them!)
-      if (budgetEval.feasibility_status === 'Discard' && !isExplicitTarget) {
-        continue;
-      }
 
       const monthCond = dest.monthly_conditions.find((m) => m.month_no === input.travel_month);
       const weatherRating = monthCond?.weather_rating ?? 4;
@@ -149,7 +167,7 @@ export class RecommendationsService {
         crowd_fit: crowdEval.crowd_score,
       });
 
-      evaluated.push({
+      const entry: EvalEntry = {
         isExplicitTarget,
         rawDest: dest,
         item: {
@@ -180,25 +198,57 @@ export class RecommendationsService {
           base_crowd: baseCrowd,
           effective_crowd: crowdEval.effective_crowd,
           scores,
+          is_explicit_target: isExplicitTarget,
         },
-      });
+      };
+
+      // FR-4: Discard >25% over budget unless explicitly requested; hold in rescue pool in case zero spots fit
+      if (budgetEval.feasibility_status === 'Discard' && !isExplicitTarget) {
+        if (timeEval.is_feasible) {
+          budgetRescuePool.push(entry);
+        }
+        continue;
+      }
+
+      evaluated.push(entry);
     }
 
-    // Sort: explicit target first, then descending by final_score
+    // If strict budget eliminated ALL alternatives (e.g., 4 travelers for 3 days on 10k BDT),
+    // surface the closest lowest-cost feasible-time options so the user always gets actionable planning.
+    const nonTargetCount = evaluated.filter((e) => !e.isExplicitTarget).length;
+    let budgetRelaxed = false;
+    if (nonTargetCount === 0 && budgetRescuePool.length > 0) {
+      budgetRelaxed = true;
+      budgetRescuePool.sort((a, b) => {
+        const costDiff = a.item.cost_breakdown.total_cost - b.item.cost_breakdown.total_cost;
+        if (Math.abs(costDiff) > 2500) return costDiff;
+        return b.item.scores.final_score - a.item.scores.final_score;
+      });
+      evaluated.push(...budgetRescuePool.slice(0, 4));
+    }
+
+    // Sort: explicit target first, then descending by final_score (or lowest cost if budget-relaxed)
     evaluated.sort((a, b) => {
       if (a.isExplicitTarget !== b.isExplicitTarget) return a.isExplicitTarget ? -1 : 1;
+      if (budgetRelaxed) {
+        return a.item.cost_breakdown.total_cost - b.item.cost_breakdown.total_cost;
+      }
       return b.item.scores.final_score - a.item.scores.final_score;
     });
 
     const topCandidates = evaluated.slice(0, 8);
 
     // Find best feasible alternative if top results have constraints (FR-11)
-    const cleanFitsAlternative = evaluated.find(
-      (e) =>
-        !e.isExplicitTarget &&
-        e.item.feasibility_status === 'Fits' &&
-        e.item.effective_crowd !== 'High',
-    );
+    const cleanFitsAlternative =
+      evaluated.find(
+        (e) =>
+          !e.isExplicitTarget &&
+          e.item.feasibility_status === 'Fits' &&
+          e.item.effective_crowd !== 'High',
+      ) ||
+      evaluated
+        .filter((e) => !e.isExplicitTarget)
+        .sort((a, b) => a.item.cost_breakdown.total_cost - b.item.cost_breakdown.total_cost)[0];
 
     // Generate AI-3 Grounded Reasons via single batch Gemini call for Top 4 matches (or single call for 1 match)
     const candidateParams = topCandidates.map(({ item, rawDest }) => ({
@@ -258,7 +308,10 @@ export class RecommendationsService {
                 destination_id: cleanFitsAlternative.item.destination_id,
                 name: cleanFitsAlternative.item.name,
                 name_bn: cleanFitsAlternative.item.name_bn,
-                reason: `Lower crowd (${cleanFitsAlternative.item.effective_crowd}) and comfortably fits your budget at ৳${cleanFitsAlternative.item.cost_breakdown.total_cost.toLocaleString()}.`,
+                reason:
+                  cleanFitsAlternative.item.feasibility_status === 'Fits'
+                    ? `Lower crowd (${cleanFitsAlternative.item.effective_crowd}) and comfortably fits your budget at ৳${cleanFitsAlternative.item.cost_breakdown.total_cost.toLocaleString()}.`
+                    : `Closest lower-cost alternative at ৳${cleanFitsAlternative.item.cost_breakdown.total_cost.toLocaleString()} (${cleanFitsAlternative.item.effective_crowd} crowd) — or trim stay length to fit ৳${effectiveBudget.toLocaleString()}.`,
                 total_cost: cleanFitsAlternative.item.cost_breakdown.total_cost,
                 feasibility_status: cleanFitsAlternative.item.feasibility_status,
               }
@@ -298,6 +351,7 @@ export class RecommendationsService {
         days: effectiveDays,
       },
       intent,
+      budget_relaxed: budgetRelaxed,
       total_evaluated: evaluated.length,
       recommendations: results,
       latency_ms: latencyMs,

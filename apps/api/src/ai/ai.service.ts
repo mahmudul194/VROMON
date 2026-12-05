@@ -48,11 +48,12 @@ export class AiService {
 
   constructor(private readonly configService: ConfigService) {
     this.apiKey = this.configService.get<string>('GOOGLE_API_KEY', '');
-    const primaryModel = this.configService.get<string>('LLM_MODEL', 'gemini-3-flash-preview');
+    const primaryModel = this.configService.get<string>('LLM_MODEL', 'gemini-3.5-flash-lite');
     this.llmModels = Array.from(
       new Set([
         primaryModel,
         'gemini-3.5-flash-lite',
+        'gemini-3-flash-preview',
         'gemini-3.8-flash',
       ]),
     );
@@ -74,11 +75,14 @@ export class AiService {
   }
 
   private markModelFailure(modelName: string, err: unknown) {
-    const msg = String(err || '');
-    if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
+    const msg = String(err || '').toLowerCase();
+    if (msg.includes('429') || msg.includes('resource_exhausted')) {
       // Cool down quota-exhausted model for 5 minutes so subsequent requests use healthy fallback immediately
       this.modelCooldownUntil.set(modelName, Date.now() + 5 * 60 * 1000);
-    } else if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('404')) {
+    } else if (msg.includes('timed out') || msg.includes('timeout')) {
+      // Cool down unresponsive/slow model for 3 minutes so next calls don't stall behind it
+      this.modelCooldownUntil.set(modelName, Date.now() + 3 * 60 * 1000);
+    } else if (msg.includes('503') || msg.includes('unavailable') || msg.includes('404')) {
       this.modelCooldownUntil.set(modelName, Date.now() + 60 * 1000);
     }
   }
@@ -175,6 +179,62 @@ export class AiService {
     return null;
   }
 
+  private resolveDestinationHint(
+    text: string,
+    knownDestinationNames: string[],
+  ): string | null {
+    const norm = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/['’`]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const lowerClean = norm(text);
+    if (!lowerClean) return null;
+
+    // Direct or punctuation-insensitive exact substring match (longest names first)
+    const sortedNames = [...knownDestinationNames].sort((a, b) => b.length - a.length);
+    for (const name of sortedNames) {
+      const cleanName = norm(name);
+      if (cleanName.length >= 3 && lowerClean.includes(cleanName)) {
+        return name;
+      }
+    }
+
+    // Historical spellings, short forms, and hub aliases
+    const aliasPairs: Array<[string, string[]]> = [
+      ["Cox's Bazar", ['cox bazar', 'coxs bazar', 'coxsbazar', 'inani', 'himchari']],
+      ["Saint Martin's Island", ['saint martin', 'st martin', 'narikel jinjira', 'chera dwip']],
+      ['Sajek Valley', ['sajek']],
+      ['Kaptai Lake & Rangamati', ['rangamati', 'kaptai']],
+      ['Historic Mosque City of Bagerhat', ['bagerhat', 'shat gombuj', 'sixty dome']],
+      ['Somapura Mahavihara (Paharpur)', ['paharpur', 'somapura']],
+      ['Birishiri (Susang Durgapur)', ['birishiri', 'susang durgapur']],
+      ['Tanguar Haor', ['tanguar', 'tangua']],
+      ['Chattogram', ['chittagong', 'patenga']],
+      ['Cumilla', ['comilla', 'mainamati', 'shalban']],
+      ['Barishal', ['barisal']],
+      ['Jashore', ['jessore']],
+      ['Bogura', ['bogra', 'mahasthangarh']],
+      ['Sundarbans', ['sundarban']],
+      ['Sreemangal', ['srimangal', 'lawachara']],
+      ['Sonargaon', ['panam nagar', 'narayanganj']],
+    ];
+
+    for (const [canonical, patterns] of aliasPairs) {
+      if (patterns.some((p) => lowerClean.includes(p))) {
+        const matched = knownDestinationNames.find(
+          (n) => norm(n) === norm(canonical) || norm(n).includes(norm(canonical)),
+        );
+        if (matched) return matched;
+      }
+    }
+
+    return null;
+  }
+
   /**
    * AI-1: Extract structured intent, destination hints, and compound user questions.
    */
@@ -182,6 +242,8 @@ export class AiService {
     wishes: string,
     knownDestinationNames: string[],
   ): Promise<ParsedTravelIntent> {
+    const lexicalHint = this.resolveDestinationHint(wishes, knownDestinationNames);
+
     if (this.apiKey) {
       const prompt = `You are a travel query analyzer for Bangladesh tourism (VROMON).
 Extract structured parameters from the user's natural language request (which may be in English, Bengali, or Banglish).
@@ -203,7 +265,8 @@ Return ONLY valid JSON with these exact keys:
   }
 }
 
-Known Bangladesh destinations list (match exactly if the user explicitly mentions one):
+Counting rule for travelers: "wife and two kids" or "husband and 2 children" means 4 total travelers (user + spouse + 2 kids).
+Known Bangladesh destinations list (return the exact canonical string from this list whenever a place/city/district is named, or null if open-ended):
 ${knownDestinationNames.join(', ')}
 
 Examples:
@@ -215,8 +278,17 @@ Examples:
 
 User Query: "${wishes}"`;
 
-      const fastIntent = await this.generateFastJson(prompt, ParsedTravelIntentSchema, 8000, 0.1);
-      if (fastIntent) return fastIntent;
+      const fastIntent = await this.generateFastJson(prompt, ParsedTravelIntentSchema, 5500, 0.1);
+      if (fastIntent) {
+        const resolvedHint = fastIntent.target_destination_hint
+          ? this.resolveDestinationHint(fastIntent.target_destination_hint, knownDestinationNames) ||
+            fastIntent.target_destination_hint
+          : lexicalHint;
+        return {
+          ...fastIntent,
+          target_destination_hint: resolvedHint,
+        };
+      }
     }
 
     return this.fallbackIntentExtraction(wishes, knownDestinationNames);
@@ -227,39 +299,60 @@ User Query: "${wishes}"`;
     knownDestinationNames: string[],
   ): ParsedTravelIntent {
     const lower = wishes.toLowerCase();
-
-    // Match explicit destination mention
-    let targetHint: string | null = null;
-    for (const name of knownDestinationNames) {
-      if (lower.includes(name.toLowerCase())) {
-        targetHint = name;
-        break;
-      }
-    }
+    const targetHint = this.resolveDestinationHint(wishes, knownDestinationNames);
 
     // Match budget like 10k, 15000, 15,000
     let inferredBudget: number | null = null;
-    const kMatch = lower.match(/(\d+)\s*k\b/);
-    const numMatch = lower.match(/(\d{4,6})\s*(?:taka|bdt|tk)?/);
-    if (kMatch) inferredBudget = parseInt(kMatch[1], 10) * 1000;
-    else if (numMatch) inferredBudget = parseInt(numMatch[1], 10);
+    const kMatch = lower.match(/(\d+(?:\.\d+)?)\s*k\b/);
+    const numMatch = lower.match(/(\d[\d,]{3,6})\s*(?:taka|bdt|tk)?/);
+    if (kMatch) inferredBudget = Math.round(parseFloat(kMatch[1]) * 1000);
+    else if (numMatch) inferredBudget = parseInt(numMatch[1].replace(/,/g, ''), 10);
 
-    // Match travelers
+    // Helper for small English number words
+    const wordToNum: Record<string, number> = {
+      one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+    };
+    const parseCount = (tok: string) =>
+      /^\d+$/.test(tok) ? parseInt(tok, 10) : wordToNum[tok] || 0;
+
+    // Match travelers accurately including family phrases
     let inferredTravelers: number | null = null;
-    const travMatch = lower.match(/(\d+)\s*(?:people|person|persons|traveler|travelers|friends)/);
-    if (travMatch) inferredTravelers = parseInt(travMatch[1], 10);
-    else if (lower.includes('two people') || lower.includes('couple')) inferredTravelers = 2;
+    const familyMatch = lower.match(
+      /(?:wife|husband|partner|spouse)\s+(?:and|&|with)\s+(\d+|one|two|three|four|five)\s+(?:kid|kids|child|children)/,
+    );
+    const groupMatch = lower.match(
+      /(\d+|one|two|three|four|five|six|seven|eight)\s+(?:people|person|persons|traveler|travelers|travellers|friends|members)/,
+    );
+    const familySizeMatch = lower.match(/family\s+of\s+(\d+)/);
+    if (familyMatch) {
+      inferredTravelers = 2 + parseCount(familyMatch[1]);
+    } else if (familySizeMatch) {
+      inferredTravelers = parseInt(familySizeMatch[1], 10);
+    } else if (groupMatch) {
+      inferredTravelers = parseCount(groupMatch[1]);
+    } else if (lower.includes('wife') || lower.includes('husband') || lower.includes('couple')) {
+      inferredTravelers = 2;
+    } else if (lower.includes('solo') || lower.includes('alone')) {
+      inferredTravelers = 1;
+    }
+
+    // Match trip days if explicitly stated
+    let inferredDays: number | null = null;
+    const daysMatch = lower.match(/(\d+|one|two|three|four|five|six|seven)\s*[-\s]?(?:day|days)\b/);
+    if (daysMatch) inferredDays = parseCount(daysMatch[1]);
+    else if (lower.includes('weekend')) inferredDays = 2;
+    else if (lower.includes('day trip')) inferredDays = 1;
 
     // Match tags
     const tagMap: Record<string, string[]> = {
       'tea-gardens': ['tea', 'চা'],
       hills: ['hill', 'mountain', 'cloud', 'পাহাড়', 'পাহাড়'],
       quiet: ['quiet', 'calm', 'peaceful', 'tranquil', 'শান্ত'],
-      'sea-beach': ['beach', 'sea', 'ocean', 'island', 'সমুদ্র'],
-      food: ['food', 'eat', 'cuisine', 'biryani', 'chui', 'খাবার'],
+      'sea-beach': ['beach', 'sea', 'ocean', 'island', 'cox', 'সমুদ্র'],
+      food: ['food', 'eat', 'cuisine', 'biryani', 'chui', 'seafood', 'খাবার'],
       heritage: ['heritage', 'history', 'fort', 'palace', 'mosque', 'temple', 'ঐতিহ্য'],
-      river: ['river', 'boat', 'haor', 'wetland', 'নদী', 'হাওর'],
-      forest: ['forest', 'wildlife', 'mangrove', 'sundarban', 'বন'],
+      river: ['river', 'boat', 'haor', 'wetland', 'lake', 'নদী', 'হাওর'],
+      forest: ['forest', 'wildlife', 'mangrove', 'sundarban', 'park', 'বন'],
       'winter-optimal': ['winter', 'december', 'january', 'শীত'],
     };
 
@@ -274,15 +367,27 @@ User Query: "${wishes}"`;
       target_destination_hint: targetHint,
       inferred_budget: inferredBudget,
       inferred_travelers: inferredTravelers,
-      inferred_days: null,
+      inferred_days: inferredDays,
       detected_tags: detectedTags.length > 0 ? detectedTags : ['nature', 'sightseeing'],
-      detected_mood: lower.includes('quiet') || lower.includes('calm') ? 'tranquil' : 'explorer',
+      detected_mood:
+        lower.includes('kids') || lower.includes('family') || lower.includes('wife')
+          ? 'family-friendly'
+          : lower.includes('quiet') || lower.includes('calm')
+            ? 'tranquil'
+            : 'explorer',
       seasonal_hints: lower.includes('winter') ? ['winter'] : [],
       user_questions: {
-        asks_places: lower.includes('place') || lower.includes('see') || lower.includes('visit'),
+        asks_places:
+          lower.includes('place') ||
+          lower.includes('see') ||
+          lower.includes('visit') ||
+          lower.includes('spot'),
         asks_food: lower.includes('food') || lower.includes('eat') || lower.includes('explore'),
         asks_budget_sufficiency:
-          lower.includes('budget') || lower.includes('suffecient') || lower.includes('sufficient'),
+          lower.includes('budget') ||
+          lower.includes('suffecient') ||
+          lower.includes('sufficient') ||
+          lower.includes('planning'),
         asks_hotel_rates:
           lower.includes('hotel') || lower.includes('stay') || lower.includes('rate'),
       },
@@ -357,15 +462,16 @@ User Query: "${wishes}"`;
       )
       .join('\n\n');
 
-    const prompt = `You are VROMON's grounded travel advisor. For each destination below, write a crisp 2-4 sentence factual explanation answering the user's query.
-STRICT RULES: Use ONLY numbers and attractions provided below. Never invent prices, travel times, or spots. Never use internal enum words like "Discard" or "discarded" (instead state naturally that the estimated total exceeds the budget). No emojis.
+    const prompt = `You are VROMON's grounded travel advisor speaking directly to the traveler ("you", "your"). Write one entry in "reasons" for EVERY Destination ID provided below (3-4 crisp factual sentences each).
+STRICT RULES: Use ONLY numbers and attractions provided below. Never invent prices, travel times, or spots. Never use internal enum words like "Discard" or "discarded", and never write meta-phrases like "You should suggest". No emojis.
+If the user asked for places to visit or planning, ALWAYS name 2-4 verified attractions from that destination's list and explain clearly how the ৳${items[0]?.budget} budget compares to its itemized cost (transport + rooms + food), or recommend trimming trip length or raising budget when total cost exceeds ৳${items[0]?.budget}.
 Return ONLY valid JSON matching: { "reasons": [{ "destination_id": number, "reason": string }] }
 
 USER QUERY: "${userWishes}"
 
 ${contextBlocks}`;
 
-    const fastBatch = await this.generateFastJson(prompt, BatchReasonsSchema, 9000, 0.2);
+    const fastBatch = await this.generateFastJson(prompt, BatchReasonsSchema, 6500, 0.2);
     if (fastBatch) {
       for (const r of fastBatch.reasons || []) {
         if (r.reason && r.reason.trim().length > 15) {

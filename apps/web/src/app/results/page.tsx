@@ -34,10 +34,10 @@ const MONTH_NAMES = [
 ];
 
 const CURATOR_SNIPPETS = [
-  'Comparing tea estate stays and transit routes across Sylhet...',
+  'Matching your trip vibes, group size, and seasonal weather across Bangladesh...',
   'Evaluating round-trip train, bus, and river launch schedules...',
-  'Cross-checking seasonal rainfall, weather comfort, and holiday crowds...',
-  'Synthesizing grounded AI explanations from verified local rates...',
+  'Cross-checking hotel room tariffs, crowd levels, and safety buffers...',
+  'Synthesizing grounded AI explanations and places to visit from verified rates...',
 ];
 
 const POPULAR_SUGGESTIONS = [
@@ -74,6 +74,8 @@ function ResultsInner() {
   const [curatorIdx, setCuratorIdx] = useState(0);
   const [error, setError] = useState('');
   const [baseResults, setBaseResults] = useState<RecommendationItem[]>([]);
+  const [budgetRelaxed, setBudgetRelaxed] = useState(false);
+  const [targetHint, setTargetHint] = useState<string | null>(null);
   const [effectiveQuery, setEffectiveQuery] = useState(initialQuery);
   const [sliderBudget, setSliderBudget] = useState(initialQuery.budget);
   const [divisionFilter, setDivisionFilter] = useState('All');
@@ -133,6 +135,8 @@ function ResultsInner() {
     })
       .then((res) => {
         setBaseResults(res.recommendations || []);
+        setBudgetRelaxed(Boolean(res.budget_relaxed));
+        setTargetHint(res.intent?.target_destination_hint || null);
         if (res.query) {
           setEffectiveQuery(res.query);
           setSliderBudget(res.query.budget);
@@ -159,6 +163,9 @@ function ResultsInner() {
       .sort((a, b) => {
         if (sortBy === 'cost') return a.cost_breakdown.total_cost - b.cost_breakdown.total_cost;
         if (sortBy === 'time') return b.usable_hours - a.usable_hours;
+        if (Boolean(a.is_explicit_target) !== Boolean(b.is_explicit_target)) {
+          return a.is_explicit_target ? -1 : 1;
+        }
         return b.scores.final_score - a.scores.final_score;
       });
   }, [
@@ -644,6 +651,36 @@ function ResultsInner() {
         </div>
       )}
 
+      {(budgetRelaxed || targetHint) && !loading && liveResults.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#FFCB3D]/60 bg-[#FFF9E6] px-5 py-4 text-[14px] text-[#1F2A1F]">
+          <div className="flex items-start gap-2.5">
+            <Compass className="mt-0.5 h-5 w-5 shrink-0 text-[#9A6B00]" />
+            <div>
+              {targetHint && (
+                <p className="font-bold">
+                  Focused on your requested destination: <span className="text-[#2F6B2F]">{targetHint}</span>
+                </p>
+              )}
+              {budgetRelaxed && (
+                <p className="text-[#41493E]">
+                  No {effectiveQuery.days}-day trip for {effectiveQuery.travelers} travelers stays strictly under{' '}
+                  <strong>৳{effectiveQuery.budget.toLocaleString()}</strong> — showing closest lower-cost options
+                  {effectiveQuery.days > 1 ? ' (try a 1-day trip or drag the Budget slider right to find a fit).' : '.'}
+                </p>
+              )}
+            </div>
+          </div>
+          {budgetRelaxed && effectiveQuery.days > 1 && (
+            <Link
+              href={`/results?wishes=${encodeURIComponent(effectiveQuery.wishes)}&budget=${effectiveQuery.budget}&travelers=${effectiveQuery.travelers}&days=1&travel_month=${effectiveQuery.travel_month}&starting_city=${encodeURIComponent(effectiveQuery.starting_city)}`}
+              className="shrink-0 rounded-full bg-[#2F6B2F] px-4 py-2 text-[14px] font-bold text-white transition hover:bg-[#145219]"
+            >
+              Try 1-Day Budget Plan
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* Mobile Sticky Filter Trigger Bar (#52) */}
       <div className="sticky top-[84px] z-30 mb-5 flex items-center justify-between gap-3 rounded-full border border-[#D5E6CF] bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur-md lg:hidden">
         <button
@@ -967,7 +1004,11 @@ function ResultsInner() {
                 return (
                   <article
                     key={item.destination_id}
-                    className="flex flex-col justify-between overflow-hidden rounded-[26px] border border-[#D5E6CF]/70 bg-white shadow-[0_14px_38px_-14px_rgba(31,42,31,0.08)] transition hover:shadow-lg"
+                    className={`flex flex-col justify-between overflow-hidden rounded-[26px] border bg-white shadow-[0_14px_38px_-14px_rgba(31,42,31,0.08)] transition hover:shadow-lg ${
+                      item.is_explicit_target
+                        ? 'border-[#2F6B2F] ring-2 ring-[#2F6B2F]/20'
+                        : 'border-[#D5E6CF]/70'
+                    }`}
                   >
                     <div>
                       {/* Image Header with Gradient Scrim, Status Pill & Floating Score Ring */}
@@ -982,8 +1023,14 @@ function ResultsInner() {
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#1F2A1F]/80 via-[#1F2A1F]/20 to-transparent" />
 
-                        <div className="absolute left-3.5 top-3.5">
+                        <div className="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
                           <FeasibilityBadge status={item.feasibility_status} />
+                          {item.is_explicit_target && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFCB3D] px-2.5 py-1 text-[13px] font-bold text-[#1F2A1F] shadow-sm">
+                              <MapPin className="h-3 w-3" />
+                              Requested
+                            </span>
+                          )}
                         </div>
 
                         <div className="absolute right-3.5 top-3.5 rounded-2xl bg-white/95 p-1.5 shadow-md">
@@ -1053,10 +1100,29 @@ function ResultsInner() {
                             <Sparkles className="h-3 w-3" />
                             Grounded AI Advisor
                           </div>
-                          <p className="line-clamp-3 text-[14px] leading-relaxed text-[#1F2A1F]">
+                          <p className="line-clamp-4 text-[14px] leading-relaxed text-[#1F2A1F]">
                             {item.ai_reason}
                           </p>
                         </div>
+
+                        {/* Top Attractions / Places to Visit */}
+                        {item.attractions && item.attractions.length > 0 && (
+                          <div className="space-y-1.5">
+                            <span className="block text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                              Places to Visit
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {item.attractions.slice(0, 3).map((attr) => (
+                                <span
+                                  key={attr.attraction_id}
+                                  className="rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-2.5 py-0.5 text-[14px] font-medium text-[#1F2A1F]"
+                                >
+                                  {attr.name}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         {/* 6-Factor Mini Progress Bar Grid */}
                         <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1">
