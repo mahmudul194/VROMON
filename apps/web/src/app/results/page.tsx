@@ -53,6 +53,8 @@ function ResultsInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const discoverAll = searchParams.get('discover') === 'all';
+  const searchKey = searchParams.toString();
 
   const initialQuery = useMemo(
     () => ({
@@ -127,6 +129,7 @@ function ResultsInner() {
   }, [loading]);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
     setError('');
     apiFetch('/recommendations', {
@@ -134,6 +137,22 @@ function ResultsInner() {
       body: JSON.stringify(initialQuery),
     })
       .then((res) => {
+        if (!active) return;
+        const primary = res?.recommendations?.[0];
+        if (!discoverAll && res?.intent?.target_destination_hint && primary?.is_explicit_target) {
+          if (typeof window !== 'undefined') {
+            try {
+              sessionStorage.setItem(
+                'vromon_custom_plan_cache',
+                JSON.stringify({ searchKey, ts: Date.now(), data: res }),
+              );
+            } catch {
+              // ignore storage errors
+            }
+          }
+          router.replace(`/custom-plan?${searchKey}`);
+          return;
+        }
         setBaseResults(res.recommendations || []);
         setBudgetRelaxed(Boolean(res.budget_relaxed));
         setTargetHint(res.intent?.target_destination_hint || null);
@@ -142,12 +161,17 @@ function ResultsInner() {
           setSliderBudget(res.query.budget);
         }
         setLatencyMs(res.latency_ms ?? null);
+        setLoading(false);
       })
       .catch((err: any) => {
+        if (!active) return;
         setError(err.message || 'Unable to compute recommendations.');
-      })
-      .finally(() => setLoading(false));
-  }, [initialQuery]);
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialQuery, discoverAll, searchKey, router]);
 
   // Client-side instant (<1ms) What-If Budget Slider recalculation
   const liveResults = useMemo(() => {
