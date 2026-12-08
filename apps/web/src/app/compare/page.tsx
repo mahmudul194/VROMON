@@ -228,12 +228,12 @@ function CompareInner() {
           </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-baseline gap-2.5">
             <span className="text-[16px] font-medium text-[#41493E]">
               Estimated Ceiling Budget:
             </span>
-            <span className="text-[36px] font-extrabold leading-none text-[#1F2A1F] md:text-[44px]">
+            <span className="text-[36px] font-extrabold leading-none text-[#1F2A1F] md:text-[42px]">
               ৳{budget.toLocaleString()}
             </span>
             <span className="text-[15px] text-[#557945]">
@@ -246,7 +246,7 @@ function CompareInner() {
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
               aria-label="Trip days"
-              className="h-11 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-4 text-[14px] font-semibold text-[#1F2A1F] focus:outline-none"
+              className="h-11 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-4 text-[14px] font-semibold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
             >
               {[1, 2, 3, 4, 5, 7].map((d) => (
                 <option key={d} value={d}>
@@ -259,7 +259,7 @@ function CompareInner() {
               value={travelers}
               onChange={(e) => setTravelers(Number(e.target.value))}
               aria-label="Travelers count"
-              className="h-11 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-4 text-[14px] font-semibold text-[#1F2A1F] focus:outline-none"
+              className="h-11 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-4 text-[14px] font-semibold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
             >
               {[1, 2, 3, 4, 6, 8].map((t) => (
                 <option key={t} value={t}>
@@ -269,13 +269,13 @@ function CompareInner() {
             </select>
 
             {selectedIds.length < 3 && (
-              <div className="flex items-center gap-1.5">
-                <Plus className="h-4 w-4 text-[#2F6B2F]" />
+              <div className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#D5E6CF] bg-white pl-3.5 pr-3 focus-within:border-[#2F6B2F]">
+                <Plus className="h-4 w-4 shrink-0 text-[#2F6B2F]" />
                 <select
                   value=""
                   onChange={(e) => handleAdd(e.target.value)}
                   aria-label="Add destination to compare"
-                  className="h-11 rounded-full border border-[#D5E6CF] bg-white px-4 text-[14px] font-semibold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
+                  className="h-full bg-transparent pr-2 text-[14px] font-semibold text-[#1F2A1F] focus:outline-none"
                 >
                   <option value="">Add destination ({selectedIds.length}/3)</option>
                   {allDestinations
@@ -291,7 +291,7 @@ function CompareInner() {
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="mt-6">
           <input
             type="range"
             min={2000}
@@ -300,13 +300,22 @@ function CompareInner() {
             value={budget}
             onChange={(e) => setBudget(Number(e.target.value))}
             aria-label="Comparison budget slider"
-            className="w-full cursor-pointer accent-[#FFCB3D]"
+            style={{
+              background: `linear-gradient(to right, #2F6B2F 0%, #2F6B2F ${Math.min(
+                100,
+                Math.max(0, ((budget - 2000) / (80000 - 2000)) * 100),
+              )}%, #D5E6CF ${Math.min(
+                100,
+                Math.max(0, ((budget - 2000) / (80000 - 2000)) * 100),
+              )}%, #D5E6CF 100%)`,
+            }}
+            className="vromon-slider w-full cursor-pointer"
           />
-          <div className="mt-2 flex justify-between text-[14px] font-semibold text-[#557945]">
-            <span>৳5k</span>
-            <span>৳15k</span>
-            <span>৳30k</span>
-            <span>৳50k</span>
+          <div className="mt-2.5 flex justify-between text-[13px] font-semibold text-[#557945]">
+            <span>৳2k</span>
+            <span>৳20k</span>
+            <span>৳40k</span>
+            <span>৳60k</span>
             <span>৳80k</span>
           </div>
         </div>

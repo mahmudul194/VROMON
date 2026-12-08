@@ -326,38 +326,49 @@ export default function DestinationDetailPage() {
             </div>
 
             <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
-              <div className="md:col-span-6">
-                <CostChart breakdown={budgetCheck.cost_breakdown} />
+              <div className="flex items-center justify-center rounded-2xl bg-[#F6FAF3] py-4 md:col-span-5">
+                <CostChart breakdown={budgetCheck.cost_breakdown} showLegend={false} />
               </div>
-              <div className="space-y-2.5 md:col-span-6">
+              <div className="space-y-2.5 md:col-span-7">
                 {[
                   {
                     label: `Round-trip ${optimalTransport.mode} (${travelers}x)`,
                     val: budgetCheck.cost_breakdown.round_trip_transport,
+                    dot: '#2f6b2f',
                   },
                   {
-                    label: `Hotel stay (${budgetCheck.cost_breakdown.rooms_needed} room × ${budgetCheck.cost_breakdown.nights} nights)`,
+                    label: `Hotel stay (${budgetCheck.cost_breakdown.rooms_needed} room${budgetCheck.cost_breakdown.rooms_needed === 1 ? '' : 's'} × ${budgetCheck.cost_breakdown.nights} night${budgetCheck.cost_breakdown.nights === 1 ? '' : 's'})`,
                     val: budgetCheck.cost_breakdown.hotel_stay,
+                    dot: '#5d9253',
                   },
                   {
-                    label: `Meals & local food (${days} days)`,
+                    label: `Meals & local food (${days} day${days === 1 ? '' : 's'})`,
                     val: budgetCheck.cost_breakdown.food_total,
+                    dot: '#ffcb3d',
                   },
                   {
                     label: 'Local transit & entry fees',
                     val: budgetCheck.cost_breakdown.local_fees,
+                    dot: '#557945',
                   },
                   {
                     label: '10% safety contingency buffer',
                     val: budgetCheck.cost_breakdown.safety_buffer,
+                    dot: '#c1c9bb',
                   },
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-4 py-2.5 text-[14px] border border-[#E5F0E0]"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E5F0E0] bg-[#F6FAF3] px-4 py-2.5 text-[14px]"
                   >
-                    <span className="font-semibold text-[#557945]">{row.label}</span>
-                    <span className="font-extrabold text-[#1F2A1F]">
+                    <span className="flex min-w-0 items-center gap-2.5 font-semibold text-[#41493E]">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: row.dot }}
+                      />
+                      <span className="truncate">{row.label}</span>
+                    </span>
+                    <span className="shrink-0 font-extrabold text-[#1F2A1F]">
                       ৳{row.val.toLocaleString()}
                     </span>
                   </div>
@@ -465,8 +476,8 @@ export default function DestinationDetailPage() {
               )}
             </div>
 
-            {/* 12-Month Horizontal Selector Cards */}
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-12">
+            {/* 12-Month Selector Cards (6 columns on desktop so crowd labels never clip) */}
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
               {conditions.map((c: any) => {
                 const isSelected = c.month_no === month;
                 const isBest = c.weather_rating >= 5;
@@ -475,7 +486,7 @@ export default function DestinationDetailPage() {
                     key={c.month_no}
                     type="button"
                     onClick={() => setMonth(c.month_no)}
-                    className={`rounded-2xl border p-2 text-center transition ${
+                    className={`overflow-hidden rounded-2xl border px-2 py-2.5 text-center transition ${
                       isSelected
                         ? 'border-[#2F6B2F] bg-[#2F6B2F] text-white shadow-sm'
                         : isBest
@@ -485,14 +496,14 @@ export default function DestinationDetailPage() {
                   >
                     <p className="text-[14px] font-bold">{MONTH_SHORT[c.month_no]}</p>
                     <p
-                      className={`mt-0.5 text-[14px] font-black ${
+                      className={`mt-0.5 text-[15px] font-black ${
                         isSelected ? 'text-[#FFCB3D]' : 'text-[#2F6B2F]'
                       }`}
                     >
                       {c.weather_rating}/5
                     </p>
                     <p
-                      className={`text-[14px] font-semibold uppercase ${
+                      className={`mt-0.5 text-[12px] font-semibold uppercase tracking-wide ${
                         isSelected ? 'text-[#D5E6CF]' : 'text-[#557945]'
                       }`}
                     >
