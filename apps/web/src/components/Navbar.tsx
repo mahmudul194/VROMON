@@ -19,14 +19,17 @@ export function Navbar() {
     ? [
         { href: '/#features', label: 'Features' },
         { href: '/#how-it-works', label: 'How it works' },
-        { href: '/plan', label: 'Explore' },
+        { href: '/#destinations', label: 'Explore' },
       ]
     : user
       ? [
           { href: '/plan', label: 'Planner' },
           { href: '/trips', label: 'My Trips' },
         ]
-      : [{ href: '/plan', label: 'Planner' }];
+      : [
+          { href: '/', label: 'Home' },
+          { href: '/#destinations', label: 'Explore' },
+        ];
 
   useEffect(() => {
     if (!logoutModalOpen && !mobileOpen) return;
