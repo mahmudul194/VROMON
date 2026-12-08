@@ -5,15 +5,21 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
+  BedDouble,
   Bookmark,
   Check,
   Clock,
   CloudSun,
+  Compass,
   Download,
+  Info,
+  LogOut,
   MapPin,
   Share2,
   Sparkles,
   Train,
+  Utensils,
+  Wallet,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { apiFetch } from '@/lib/api';
@@ -23,6 +29,62 @@ import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
+const MONTH_NAMES = [
+  '',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+function getCategoryMeta(category?: string) {
+  switch (category) {
+    case 'Transit':
+      return {
+        label: 'Transit',
+        badge: 'bg-[#FFF5D6] text-[#7A5A00]',
+        iconBg: 'bg-[#FFF5D6] text-[#7A5A00]',
+        Icon: Train,
+      };
+    case 'Stay':
+      return {
+        label: 'Stay & Check-in',
+        badge: 'bg-[#EAF7E6] text-[#145219]',
+        iconBg: 'bg-[#EAF7E6] text-[#2F6B2F]',
+        Icon: BedDouble,
+      };
+    case 'Dining':
+      return {
+        label: 'Food & Dining',
+        badge: 'bg-[#FFF0D9] text-[#8A4B00]',
+        iconBg: 'bg-[#FFF0D9] text-[#8A4B00]',
+        Icon: Utensils,
+      };
+    case 'Departure':
+      return {
+        label: 'Return Transit',
+        badge: 'bg-[#E5F0E0] text-[#1F2A1F]',
+        iconBg: 'bg-[#263126] text-[#FFCB3D]',
+        Icon: LogOut,
+      };
+    default:
+      return {
+        label: 'Sightseeing',
+        badge: 'bg-[#EAF7E6] text-[#145219]',
+        iconBg: 'bg-[#EAF7E6] text-[#2F6B2F]',
+        Icon: Compass,
+      };
+  }
+}
+
 function ItineraryInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -31,8 +93,8 @@ function ItineraryInner() {
   const destId = Number(searchParams.get('destId') || 1);
   const days = Number(searchParams.get('days') || 2);
   const usableHours = Number(searchParams.get('usable') || 14);
-  const totalCost = Number(searchParams.get('totalCost') || 8250);
-  const status = (searchParams.get('status') || 'Fits') as any;
+  const totalCostParam = Number(searchParams.get('totalCost') || 0);
+  const statusParam = searchParams.get('status') || '';
   const score = Number(searchParams.get('score') || 88);
   const budget = Number(searchParams.get('budget') || 10000);
   const travelers = Number(searchParams.get('travelers') || 2);
@@ -56,6 +118,10 @@ function ItineraryInner() {
           destination_id: destId,
           days,
           usable_hours: usableHours,
+          starting_city: city,
+          travelers,
+          budget,
+          travel_month: month,
         }),
       }),
       apiFetch(`/destinations/${destId}`).catch(() => null),
@@ -66,23 +132,47 @@ function ItineraryInner() {
       })
       .catch(() => setItinerary(null))
       .finally(() => setLoading(false));
-  }, [destId, days, usableHours]);
+  }, [destId, days, usableHours, city, travelers, budget, month]);
+
+  const logistics = itinerary?.logistics;
+  const breakdown = logistics?.cost_breakdown;
+  const effectiveTotalCost = breakdown?.total_cost || totalCostParam || 8250;
+  const effectiveStatus = (statusParam || logistics?.feasibility_status || 'Fits') as any;
+  const monthLabel = MONTH_NAMES[month] || `Month ${month}`;
 
   const handleDownloadPdf = () => {
     if (!itinerary) return;
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text(`VROMON Trip Plan: ${itinerary.destination_name}`, 14, 20);
+    doc.text(`VROMON Day-by-Day Travel Plan: ${itinerary.destination_name}`, 14, 20);
     doc.setFontSize(11);
     doc.text(
-      `${days} Days | ${travelers} Travelers | From ${city} | Est. Total: BDT ${totalCost.toLocaleString()} (${status})`,
+      `${days} Day(s) | ${travelers} Traveler(s) | From ${city} | ${monthLabel} | Est. Total: BDT ${effectiveTotalCost.toLocaleString()} (${effectiveStatus})`,
       14,
-      30,
+      29,
     );
 
-    let y = 44;
+    let y = 40;
+    if (logistics) {
+      doc.setFontSize(10);
+      doc.text(
+        `Route: ${logistics.starting_city} <-> ${itinerary.destination_name} via ${logistics.transport_mode} (~${logistics.transit_hours}h one-way, BDT ${logistics.one_way_fare}/person)`,
+        14,
+        y,
+      );
+      y += 6;
+      if (breakdown) {
+        doc.text(
+          `Stay: ${breakdown.rooms_needed} room(s) x ${breakdown.nights} night(s) (BDT ${breakdown.hotel_stay}) | Meals: BDT ${breakdown.food_total} | Local fees: BDT ${breakdown.local_fees}`,
+          14,
+          y,
+        );
+        y += 10;
+      }
+    }
+
     for (const day of itinerary.days || []) {
-      if (y > 265) {
+      if (y > 255) {
         doc.addPage();
         y = 20;
       }
@@ -92,12 +182,24 @@ function ItineraryInner() {
 
       doc.setFontSize(10);
       for (const slot of day.slots || []) {
-        if (y > 275) {
+        if (y > 265) {
           doc.addPage();
           y = 20;
         }
-        doc.text(`- [${slot.time_of_day}] ${slot.activity_name} (${slot.hours}h)`, 18, y);
-        y += 6;
+        const timeStr = slot.time_window ? `${slot.time_of_day} (${slot.time_window})` : slot.time_of_day;
+        doc.text(`[${timeStr}] ${slot.activity_name} - ${slot.hours}h`, 16, y);
+        y += 5;
+        if (slot.description) {
+          const lines = doc.splitTextToSize(slot.description, 174);
+          doc.text(lines, 18, y);
+          y += lines.length * 5;
+        }
+        if (slot.practical_tip) {
+          const tipLines = doc.splitTextToSize(`Tip: ${slot.practical_tip}`, 174);
+          doc.text(tipLines, 18, y);
+          y += tipLines.length * 5;
+        }
+        y += 3;
       }
       y += 4;
     }
@@ -119,10 +221,10 @@ function ItineraryInner() {
           days,
           travel_month: month,
           has_holiday: false,
-          total_cost: totalCost,
-          feasibility_status: status === 'Discard' ? 'Over budget' : status,
+          total_cost: effectiveTotalCost,
+          feasibility_status: effectiveStatus === 'Discard' ? 'Over budget' : effectiveStatus,
           final_score: score,
-          reason_text: `Grounded ${days}-day plan for ${itinerary.destination_name} with ${usableHours} usable hours.`,
+          reason_text: `Step-by-step ${days}-day playbook for ${itinerary.destination_name} departing from ${city} (${usableHours} usable explore hours).`,
           itinerary,
         }),
       });
@@ -165,8 +267,8 @@ function ItineraryInner() {
             division: destInfo?.division || '',
             district: destInfo?.district || '',
             image_url: destInfo?.image_url || '',
-            cost_breakdown: { total_cost: totalCost },
-            feasibility_status: status,
+            cost_breakdown: breakdown || { total_cost: effectiveTotalCost },
+            feasibility_status: effectiveStatus,
             scores: { final_score: score },
             usable_hours: usableHours,
             itinerary,
@@ -182,12 +284,10 @@ function ItineraryInner() {
   if (loading) {
     return (
       <div className="relative mx-auto flex min-h-[calc(100vh-180px)] w-full select-none flex-col items-center justify-center overflow-hidden px-4 py-12 text-center">
-        {/* Atmospheric Ambient Orbs (#29 Curating Expedition Loader) */}
         <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#B0F3A8]/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -right-32 h-[28rem] w-[28rem] rounded-full bg-[#FFCB3D]/20 blur-3xl" />
 
         <div className="relative z-10 flex max-w-xl flex-col items-center">
-          {/* Editorial Monogram Centerpiece */}
           <div className="relative mb-9 flex h-48 w-48 items-center justify-center">
             <div
               className="absolute inset-0 animate-[spin_8s_linear_infinite] rounded-full p-[2.5px]"
@@ -239,21 +339,19 @@ function ItineraryInner() {
             Curating Your Expedition
           </span>
           <h2 className="mt-2 text-[28px] font-bold leading-[34px] tracking-tight text-[#1F2A1F] sm:text-[40px] sm:leading-[48px]">
-            Discovering Bangladesh
+            Building Your Step-by-Step Plan
           </h2>
 
-          {/* Dynamic Status Pill */}
           <div className="my-6 inline-flex items-center gap-3 rounded-full bg-white/85 px-6 py-3 shadow-sm backdrop-blur-md">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFCB3D] opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#FFCB3D]" />
             </span>
             <p className="text-[15px] font-medium text-[#41493E]">
-              Scheduling verified attractions within your {usableHours} usable daylight hours...
+              Mapping departure from {city}, hotel check-in, meals, and sightseeing across {days} day{days > 1 ? 's' : ''}...
             </p>
           </div>
 
-          {/* 3-Phase Stepper Capsule */}
           <div className="mb-8 flex w-full max-w-md items-center justify-between rounded-full bg-[#DFECDB]/80 p-1.5 shadow-inner">
             <div className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219] shadow-sm">
               <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -354,22 +452,22 @@ function ItineraryInner() {
         </div>
       )}
 
-      {/* Top KPI Bar (Stitch 10_itinerary) */}
+      {/* Top KPI Bar */}
       <div className="grid grid-cols-1 gap-4 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm lg:grid-cols-12">
         <div className="flex items-center gap-4 lg:col-span-5">
           <ScoreRing score={score} size={70} />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#eaf7e6] px-3 py-0.5 text-[14px] font-bold uppercase text-[#2F6B2F]">
+              <span className="rounded-full bg-[#eaf7e6] px-3 py-0.5 text-[13px] font-bold uppercase text-[#2F6B2F]">
                 {days}-Day Plan
               </span>
-              <FeasibilityBadge status={status} />
+              <FeasibilityBadge status={effectiveStatus} />
             </div>
-            <h1 className="mt-1.5 text-[36px] md:text-[40px] font-extrabold tracking-tight text-[#1F2A1F]">
+            <h1 className="mt-1.5 text-[32px] font-extrabold tracking-tight text-[#1F2A1F] md:text-[38px]">
               {itinerary.destination_name}
             </h1>
             <p className="text-[14px] font-medium text-[#557945]">
-              {travelers} traveler{travelers > 1 ? 's' : ''} departing from {city} • Month {month}
+              {travelers} traveler{travelers > 1 ? 's' : ''} departing from {city} • {monthLabel}
             </p>
           </div>
         </div>
@@ -380,7 +478,7 @@ function ItineraryInner() {
               Est. Total Cost
             </span>
             <p className="mt-1 text-xl font-black text-[#2F6B2F]">
-              ৳{totalCost.toLocaleString()}
+              ৳{effectiveTotalCost.toLocaleString()}
             </p>
           </div>
           <div className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-4">
@@ -391,126 +489,234 @@ function ItineraryInner() {
           </div>
           <div className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-4">
             <span className="flex items-center gap-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
-              <CloudSun className="h-3 w-3" /> Budget Cap
+              <CloudSun className="h-3.5 w-3.5" /> Budget Cap
             </span>
             <p className="mt-1 text-xl font-black text-[#1F2A1F]">৳{budget.toLocaleString()}</p>
           </div>
         </div>
       </div>
 
-      {/* Main 12-Col Stitch 10_itinerary Body */}
+      {/* Main 12-Col Playbook */}
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
-        {/* Left 7 Cols: AI Synthesis + Vertical Day Timeline */}
+        {/* Left 7 Cols: Overview Banner + Detailed Timeline */}
         <div className="space-y-6 lg:col-span-7">
           <div className="rounded-[26px] border border-[#D5E6CF] bg-[#eaf7e6]/70 p-6">
             <div className="mb-2 flex items-center gap-2 text-[14px] font-extrabold uppercase tracking-wider text-[#2F6B2F]">
               <Sparkles className="h-4 w-4" />
-              AI Synthesis &amp; Route Logic
+              Complete Trip Playbook ({city} to {itinerary.destination_name})
             </div>
-            <p className="text-[16px] leading-relaxed text-[#1F2A1F]">
-              Scheduled within {usableHours} usable explore hours across {days} day{days > 1 ? 's' : ''}, prioritizing nearby verified attractions in {itinerary.destination_name} to prevent transit rush and stay within your ৳{budget.toLocaleString()} group ceiling.
+            <p className="text-[15px] leading-relaxed text-[#1F2A1F]">
+              {logistics
+                ? `Depart ${city} via ${logistics.transport_mode} (~${logistics.transit_hours}h one-way at ৳${logistics.one_way_fare}/person), stay ${breakdown?.nights ?? Math.max(0, days - 1)} night(s) in ${breakdown?.rooms_needed ?? Math.ceil(travelers / 2)} room(s), and explore across ${usableHours} daylight hours without rushing.`
+                : `Scheduled step-by-step across ${days} day${days > 1 ? 's' : ''} with transit, hotel check-in, meals, and sightseeing balanced inside your ৳${budget.toLocaleString()} ceiling.`}
             </p>
           </div>
 
-          {/* Vertical Day Timeline (Stitch #18) */}
+          {/* Vertical Day Timeline */}
           <div className="relative space-y-6 pl-4 sm:pl-6 before:absolute before:bottom-6 before:left-[15px] before:top-4 before:w-[2px] before:bg-[#5D9253]/35">
-            {(itinerary.days || []).map((day: any) => (
-              <div key={day.day_number} className="relative space-y-3.5">
-                <div className="relative flex flex-wrap items-center justify-between gap-2">
-                  <span className="absolute -left-[22px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#2F6B2F] bg-white shadow-sm sm:-left-[30px]" />
-                  <div className="inline-flex items-center gap-3 rounded-full bg-[#263126] px-5 py-2 text-white shadow-sm">
-                    <span className="text-[14px] font-bold text-[#FFCB3D]">
-                      Day {day.day_number}:
-                    </span>
-                    <span className="text-[15px] font-bold">{day.title}</span>
-                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#D5E6CF]">
-                      {(day.slots || []).length} Stops
-                    </span>
+            {(itinerary.days || []).map((day: any) => {
+              const stopsCount = (day.slots || []).length;
+              return (
+                <div key={day.day_number} className="relative space-y-3.5">
+                  <div className="relative flex flex-wrap items-center justify-between gap-2">
+                    <span className="absolute -left-[22px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#2F6B2F] bg-white shadow-sm sm:-left-[30px]" />
+                    <div className="inline-flex flex-wrap items-center gap-2.5 rounded-full bg-[#263126] px-5 py-2 text-white shadow-sm">
+                      <span className="text-[14px] font-bold text-[#FFCB3D]">
+                        Day {day.day_number}:
+                      </span>
+                      <span className="text-[15px] font-bold">{day.title}</span>
+                      <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#D5E6CF]">
+                        {stopsCount} {stopsCount === 1 ? 'Step' : 'Steps'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {(day.slots || []).map((slot: any, idx: number) => {
+                      const cat = getCategoryMeta(slot.category);
+                      const CatIcon = cat.Icon;
+                      return (
+                        <div
+                          key={idx}
+                          className="rounded-[24px] border border-[#D5E6CF]/85 bg-white p-5 shadow-sm transition hover:border-[#5D9253]/60"
+                        >
+                          <div className="flex items-start gap-4">
+                            <div
+                              className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${cat.iconBg}`}
+                            >
+                              <CatIcon className="h-5 w-5" />
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-full bg-[#2F6B2F] px-3 py-0.5 text-[12px] font-bold uppercase tracking-[0.06em] text-white">
+                                  {slot.time_of_day}
+                                </span>
+                                {slot.time_window && (
+                                  <span className="rounded-full bg-[#F6FAF3] px-3 py-0.5 text-[13px] font-bold text-[#1F2A1F] border border-[#D5E6CF]">
+                                    {slot.time_window}
+                                  </span>
+                                )}
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${cat.badge}`}
+                                >
+                                  {cat.label}
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5EC] px-2.5 py-0.5 text-[13px] font-semibold text-[#145219]">
+                                  <Clock className="h-3.5 w-3.5" /> {slot.hours}h
+                                </span>
+                              </div>
+
+                              <h3 className="text-[17px] font-bold text-[#1F2A1F]">
+                                {slot.activity_name}
+                              </h3>
+
+                              {slot.description && (
+                                <p className="text-[14px] leading-relaxed text-[#41493E]">
+                                  {slot.description}
+                                </p>
+                              )}
+
+                              {slot.practical_tip && (
+                                <div className="flex items-start gap-2 rounded-2xl bg-[#F6FAF3] px-3.5 py-2.5 text-[13px] text-[#41493E] border border-[#E5F0E0]">
+                                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6B2F]" />
+                                  <span>
+                                    <strong className="font-bold text-[#145219]">Travel Tip:</strong>{' '}
+                                    {slot.practical_tip}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-
-                <div className="space-y-3">
-                  {(day.slots || []).map((slot: any, idx: number) => (
-                    <div
-                      key={idx}
-                      className="flex flex-col justify-between gap-4 rounded-[22px] border border-[#D5E6CF]/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-[#2F6B2F] px-3 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
-                            {slot.time_of_day}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5EC] px-3 py-0.5 text-[14px] font-semibold text-[#145219]">
-                            <Clock className="h-3.5 w-3.5" /> {slot.hours}h
-                          </span>
-                        </div>
-                        <h3 className="text-[17px] font-bold text-[#1F2A1F]">
-                          {slot.activity_name}
-                        </h3>
-                        {slot.description && (
-                          <p className="text-[14px] leading-relaxed text-[#41493E]">
-                            {slot.description}
-                          </p>
-                        )}
-                      </div>
-
-                      {destInfo?.image_url && (
-                        <img
-                          src={destInfo.image_url}
-                          alt={slot.activity_name}
-                          className="h-16 w-16 shrink-0 rounded-2xl object-cover"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* Sticky Right Map & Destination Summary */}
+        {/* Sticky Right Column: Map + Route & Stay Playbook + Cost Breakdown */}
         <aside className="lg:col-span-5">
-          <div className="sticky top-24 space-y-5 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1F2A1F]">
-                <MapPin className="h-4 w-4 text-[#2F6B2F]" />
-                Destination Route Map
-              </h2>
-              {destInfo?.division && (
-                <span className="rounded-full bg-[#eaf7e6] px-3 py-0.5 text-[14px] font-bold text-[#2F6B2F]">
-                  {destInfo.division}
-                </span>
-              )}
-            </div>
+          <div className="sticky top-24 space-y-5">
+            <div className="space-y-4 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1F2A1F]">
+                  <MapPin className="h-4 w-4 text-[#2F6B2F]" />
+                  Destination Route Map
+                </h2>
+                {destInfo?.division && (
+                  <span className="rounded-full bg-[#eaf7e6] px-3 py-0.5 text-[14px] font-bold text-[#2F6B2F]">
+                    {destInfo.division}
+                  </span>
+                )}
+              </div>
 
-            {destInfo ? (
-              <>
+              {destInfo ? (
                 <DestinationMap
                   latitude={destInfo.latitude}
                   longitude={destInfo.longitude}
                   name={destInfo.name}
                   district={destInfo.district}
                 />
-                <div className="grid grid-cols-2 gap-3 pt-1 text-[14px]">
-                  <div className="rounded-2xl bg-[#F6FAF3] p-3 border border-[#E5F0E0]">
-                    <p className="font-bold text-[#557945]">Avg. Room Rate</p>
-                    <p className="mt-0.5 text-[16px] font-extrabold text-[#1F2A1F]">
-                      ৳{destInfo.hotel_cost_per_room_night?.toLocaleString()}/night
+              ) : (
+                <div className="flex items-center gap-2 rounded-2xl bg-[#F6FAF3] p-5 text-[14px] text-[#557945]">
+                  <Train className="h-4 w-4 text-[#2F6B2F]" />
+                  Interactive coordinates available when viewing from catalog.
+                </div>
+              )}
+
+              {/* How to Reach & Where to Stay */}
+              <div className="grid grid-cols-2 gap-3 text-[14px]">
+                <div className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5">
+                  <p className="text-[12px] font-bold uppercase tracking-wide text-[#557945]">
+                    Primary Transit
+                  </p>
+                  <p className="mt-1 text-[16px] font-extrabold text-[#1F2A1F]">
+                    {logistics ? `${logistics.transport_mode} • ${logistics.transit_hours}h` : `From ${city}`}
+                  </p>
+                  {logistics && (
+                    <p className="text-[13px] text-[#557945]">
+                      ৳{logistics.one_way_fare}/person one-way
                     </p>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5">
+                  <p className="text-[12px] font-bold uppercase tracking-wide text-[#557945]">
+                    Stay &amp; Room Rate
+                  </p>
+                  <p className="mt-1 text-[16px] font-extrabold text-[#1F2A1F]">
+                    ৳{(logistics?.hotel_rate_per_night ?? destInfo?.hotel_cost_per_room_night ?? 2500).toLocaleString()}/night
+                  </p>
+                  <p className="text-[13px] text-[#557945]">
+                    {breakdown
+                      ? `${breakdown.rooms_needed} room${breakdown.rooms_needed === 1 ? '' : 's'} × ${breakdown.nights} night${breakdown.nights === 1 ? '' : 's'}`
+                      : `Meals ৳${(destInfo?.food_cost_per_person_day ?? 600).toLocaleString()}/day`}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Actionable Budget Playbook */}
+            {breakdown && (
+              <div className="space-y-3 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-[#1F2A1F]">
+                    <Wallet className="h-4 w-4 text-[#2F6B2F]" />
+                    Estimated Budget Allocation
+                  </h2>
+                  <span className="text-[13px] font-semibold text-[#557945]">
+                    For {travelers} traveler{travelers > 1 ? 's' : ''}
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-[14px]">
+                  <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-3.5 py-2">
+                    <span className="text-[#41493E]">
+                      Round-trip {logistics.transport_mode} ({travelers}x)
+                    </span>
+                    <span className="font-bold text-[#1F2A1F]">
+                      ৳{breakdown.round_trip_transport.toLocaleString()}
+                    </span>
                   </div>
-                  <div className="rounded-2xl bg-[#F6FAF3] p-3 border border-[#E5F0E0]">
-                    <p className="font-bold text-[#557945]">Daily Meals</p>
-                    <p className="mt-0.5 text-[16px] font-extrabold text-[#1F2A1F]">
-                      ৳{destInfo.food_cost_per_person_day?.toLocaleString()}/day
-                    </p>
+                  <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-3.5 py-2">
+                    <span className="text-[#41493E]">
+                      Hotel ({breakdown.rooms_needed} room × {breakdown.nights} night{breakdown.nights === 1 ? '' : 's'})
+                    </span>
+                    <span className="font-bold text-[#1F2A1F]">
+                      ৳{breakdown.hotel_stay.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-3.5 py-2">
+                    <span className="text-[#41493E]">
+                      Food &amp; dining ({days} day{days === 1 ? '' : 's'})
+                    </span>
+                    <span className="font-bold text-[#1F2A1F]">
+                      ৳{breakdown.food_total.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-3.5 py-2">
+                    <span className="text-[#41493E]">Local transport &amp; entry fees</span>
+                    <span className="font-bold text-[#1F2A1F]">
+                      ৳{breakdown.local_fees.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-[#F6FAF3] px-3.5 py-2">
+                    <span className="text-[#41493E]">10% contingency buffer</span>
+                    <span className="font-bold text-[#1F2A1F]">
+                      ৳{breakdown.safety_buffer.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-[#2F6B2F] px-3.5 py-2.5 text-white">
+                    <span className="font-bold">Total Estimated Cost</span>
+                    <span className="font-black text-[#FFCB3D]">
+                      ৳{breakdown.total_cost.toLocaleString()}
+                    </span>
                   </div>
                 </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-2 rounded-2xl bg-[#F6FAF3] p-5 text-[14px] text-[#557945]">
-                <Train className="h-4 w-4 text-[#2F6B2F]" />
-                Interactive coordinates available when viewing from catalog.
               </div>
             )}
           </div>

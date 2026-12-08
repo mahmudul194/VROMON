@@ -28,8 +28,13 @@ const ItineraryOutputSchema = z.object({
       slots: z.array(
         z.object({
           time_of_day: z.enum(['Morning', 'Afternoon', 'Evening']),
+          time_window: z.string().optional(),
+          category: z
+            .enum(['Transit', 'Stay', 'Sightseeing', 'Dining', 'Departure'])
+            .optional(),
           activity_name: z.string(),
           description: z.string(),
+          practical_tip: z.string().optional(),
           hours: z.number(),
         }),
       ),
@@ -607,82 +612,386 @@ VERIFIED CALCULATED FACTS:
   }
 
   /**
-   * AI-4: Generate grounded day-by-day itinerary using ONLY stored attractions and usable hours.
+   * AI-4: Generate grounded, step-by-step day-by-day itinerary with transit, check-in, meals, sightseeing, and return.
    */
   async generateItinerary(params: {
     destinationName: string;
+    district?: string;
+    division?: string;
+    description?: string;
     days: number;
     usableHours: number;
+    startingCity?: string;
+    travelers?: number;
+    budget?: number;
+    transportMode?: string;
+    oneWayFare?: number;
+    transitHours?: number;
+    hotelRatePerNight?: number;
+    foodPerPersonDay?: number;
+    roomsNeeded?: number;
+    nights?: number;
+    weatherRating?: number;
+    weatherNote?: string | null;
+    crowdLevel?: string;
     attractions: Array<{ name: string; description: string | null; est_hours: number }>;
   }) {
-    const fallback = this.buildFallbackItinerary(params);
-    if (!this.apiKey || params.attractions.length === 0) return fallback;
+    const startingCity = params.startingCity || 'Dhaka';
+    const travelers = params.travelers || 2;
+    const transportMode = params.transportMode || 'Bus';
+    const oneWayFare = params.oneWayFare ?? 650;
+    const transitHours = params.transitHours ?? 5;
+    const hotelRatePerNight = params.hotelRatePerNight ?? 2500;
+    const foodPerPersonDay = params.foodPerPersonDay ?? 600;
+    const roomsNeeded = params.roomsNeeded ?? Math.ceil(travelers / 2);
+    const nights = params.nights ?? Math.max(0, params.days - 1);
 
-    const prompt = `Create a ${params.days}-day trip plan for ${params.destinationName} within ${params.usableHours} total usable hours (max 12h/day).
-Use ONLY the following stored attractions. Do NOT invent spots or fake prices. No emojis.
-Return ONLY valid JSON matching:
+    const enrichedParams = {
+      ...params,
+      startingCity,
+      travelers,
+      transportMode,
+      oneWayFare,
+      transitHours,
+      hotelRatePerNight,
+      foodPerPersonDay,
+      roomsNeeded,
+      nights,
+    };
+
+    const fallback = this.buildFallbackItinerary(enrichedParams);
+    if (!this.apiKey) return fallback;
+
+    const prompt = `Create a crystal-clear, actionable ${params.days}-day step-by-step travel playbook for ${params.destinationName}${params.district ? ` (${params.district} District)` : ''}, departing from ${startingCity} for ${travelers} traveler(s).
+
+REAL VERIFIED LOGISTICS (USE EXACTLY THESE FACTS):
+- Primary Route: ${startingCity} -> ${params.destinationName} via ${transportMode} (~${transitHours}h one-way, ৳${oneWayFare}/person one-way)
+- Usable Daylight Exploring Time: ${params.usableHours} hours total across ${params.days} day(s)
+- Accommodation: ${nights} night(s), ${roomsNeeded} twin-share room(s) @ avg ৳${hotelRatePerNight}/room/night
+- Daily Food Budget: avg ৳${foodPerPersonDay}/person/day
+- Group Budget Cap: ৳${(params.budget || 15000).toLocaleString()}
+- Seasonal Climate: ${params.weatherRating ?? 4}/5 weather (${params.weatherNote || 'Good seasonal conditions'}), ${params.crowdLevel || 'Medium'} crowd
+- Overview: ${params.description || ''}
+
+VERIFIED ATTRACTIONS TO INCLUDE:
+${params.attractions.map((a) => `- ${a.name} (${a.est_hours}h): ${a.description || ''}`).join('\n')}
+
+REQUIREMENTS SO A FIRST-TIME TRAVELER IS NEVER CONFUSED:
+1. Return EVERY day from day_number 1 to ${params.days}. Each day MUST have 3 to 4 concrete sequential slots covering Morning, Afternoon, and Evening so no day feels empty or disconnected.
+2. Every slot MUST explain:
+   - "time_window": clear clock times (e.g., "07:00 AM – 12:30 PM")
+   - "category": one of "Transit", "Stay", "Sightseeing", "Dining", "Departure"
+   - "activity_name": specific clear heading
+   - "description": 2 practical sentences explaining what happens and how the step flows from the previous slot
+   - "practical_tip": 1 actionable tip (e.g., transport option like auto-rickshaw/CNG, check-in strategy, local food to try from overview, or ticket/packing tip). Never invent fake hotel/restaurant brand names or fake ticket prices.
+3. Flow rule:
+   - Day 1 Morning starts with departing ${startingCity} via ${transportMode} (${transitHours}h) -> arrival & ${nights > 0 ? 'check-in + lunch' : 'morning orientation'}.
+   - Cover all listed verified attractions across the stay without leaving multi-hour unexplained gaps.
+   - Last day ends clearly with check-out / final stop / return ${transportMode} back to ${startingCity}. No emojis.
+
+Return ONLY valid JSON:
 {
   "days": [
     {
       "day_number": number,
       "title": string,
       "slots": [
-        { "time_of_day": "Morning" | "Afternoon" | "Evening", "activity_name": string, "description": string, "hours": number }
+        {
+          "time_of_day": "Morning" | "Afternoon" | "Evening",
+          "time_window": string,
+          "category": "Transit" | "Stay" | "Sightseeing" | "Dining" | "Departure",
+          "activity_name": string,
+          "description": string,
+          "practical_tip": string,
+          "hours": number
+        }
       ]
     }
   ]
-}
+}`;
 
-Attractions:
-${params.attractions.map((a) => `- ${a.name} (${a.est_hours}h): ${a.description || ''}`).join('\n')}`;
-
-    const fastPlan = await this.generateFastJson(prompt, ItineraryOutputSchema, 9500, 0.2);
-    if (fastPlan) return fastPlan;
+    const fastPlan = await this.generateFastJson(prompt, ItineraryOutputSchema, 10000, 0.2);
+    if (fastPlan && Array.isArray(fastPlan.days) && fastPlan.days.length > 0) {
+      return {
+        days: fastPlan.days.map((day) => ({
+          day_number: day.day_number,
+          title: day.title,
+          slots: (day.slots || []).map((slot) => ({
+            ...slot,
+            time_window:
+              slot.time_window ||
+              (slot.time_of_day === 'Morning'
+                ? '08:30 AM – 12:00 PM'
+                : slot.time_of_day === 'Afternoon'
+                  ? '01:30 PM – 05:00 PM'
+                  : '06:00 PM – 09:00 PM'),
+            category: slot.category || 'Sightseeing',
+            practical_tip:
+              slot.practical_tip ||
+              `Allow ~${slot.hours}h including local auto/rickshaw transfer inside ${params.destinationName}.`,
+          })),
+        })),
+      };
+    }
     return fallback;
   }
 
   private buildFallbackItinerary(params: {
     destinationName: string;
     days: number;
+    startingCity: string;
+    travelers: number;
+    transportMode: string;
+    oneWayFare: number;
+    transitHours: number;
+    hotelRatePerNight: number;
+    foodPerPersonDay: number;
+    roomsNeeded: number;
+    nights: number;
     attractions: Array<{ name: string; description: string | null; est_hours: number }>;
   }) {
-    const resultDays = [];
-    const pool = [...params.attractions];
-    const timeLabels: Array<'Morning' | 'Afternoon' | 'Evening'> = ['Morning', 'Afternoon', 'Evening'];
+    const {
+      destinationName,
+      days,
+      startingCity,
+      travelers,
+      transportMode,
+      oneWayFare,
+      transitHours,
+      hotelRatePerNight,
+      foodPerPersonDay,
+      roomsNeeded,
+      nights,
+      attractions,
+    } = params;
 
-    let idx = 0;
-    for (let d = 1; d <= params.days; d++) {
-      const slots: Array<{
-        time_of_day: 'Morning' | 'Afternoon' | 'Evening';
-        activity_name: string;
-        description: string;
-        hours: number;
-      }> = [];
+    type Slot = {
+      time_of_day: 'Morning' | 'Afternoon' | 'Evening';
+      time_window: string;
+      category: 'Transit' | 'Stay' | 'Sightseeing' | 'Dining' | 'Departure';
+      activity_name: string;
+      description: string;
+      practical_tip: string;
+      hours: number;
+    };
 
-      for (let s = 0; s < 3 && idx < pool.length; s++) {
-        const attr = pool[idx++];
-        slots.push({
-          time_of_day: timeLabels[s],
-          activity_name: attr.name,
-          description: attr.description || `Explore ${attr.name} in ${params.destinationName}`,
-          hours: attr.est_hours || 2,
-        });
-      }
+    const pool = [...attractions];
+    const takeAttr = () => pool.shift() || null;
 
-      if (slots.length === 0) {
-        slots.push({
+    const formatHourClock = (hourFloat: number) => {
+      const clamped = ((hourFloat % 24) + 24) % 24;
+      const hrs24 = Math.floor(clamped);
+      const mins = Math.round((clamped - hrs24) * 60);
+      const period = hrs24 >= 12 ? 'PM' : 'AM';
+      const hrs12 = hrs24 % 12 === 0 ? 12 : hrs24 % 12;
+      return `${String(hrs12).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${period}`;
+    };
+
+    const resultDays: Array<{ day_number: number; title: string; slots: Slot[] }> = [];
+
+    if (days === 1) {
+      const departStart = 6.5;
+      const arriveHour = Math.min(13, departStart + transitHours);
+      const a1 = takeAttr();
+      const a2 = takeAttr();
+      const slots: Slot[] = [
+        {
           time_of_day: 'Morning',
-          activity_name: d === 1 ? `Arrival & Local Orientation in ${params.destinationName}` : 'Return Transit & Departure',
-          description: 'Scenic local exploration and return journey logistics.',
-          hours: 4,
-        });
-      }
+          time_window: `${formatHourClock(departStart)} – ${formatHourClock(arriveHour)}`,
+          category: 'Transit',
+          activity_name: `${transportMode} Departure from ${startingCity} to ${destinationName}`,
+          description: `Catch an early ${transportMode.toLowerCase()} from ${startingCity} so you arrive around ${formatHourClock(arriveHour)} with full daylight remaining. Grab a light breakfast before or during transit.`,
+          practical_tip: `Estimated one-way ${transportMode.toLowerCase()} fare is ৳${oneWayFare.toLocaleString()}/person (৳${(oneWayFare * travelers).toLocaleString()} total for ${travelers}). Book seats a day ahead.`,
+          hours: transitHours,
+        },
+        a1
+          ? {
+              time_of_day: 'Afternoon',
+              time_window: `${formatHourClock(arriveHour + 0.5)} – ${formatHourClock(arriveHour + 0.5 + (a1.est_hours || 2))}`,
+              category: 'Sightseeing',
+              activity_name: `${a1.name} & Local Lunch`,
+              description: `${a1.description || `Explore ${a1.name} in ${destinationName}.`} Pause at a clean local spot nearby for a traditional lunch within your daily meal allowance.`,
+              practical_tip: `Daily food allowance is ~৳${foodPerPersonDay}/person/day. Keep water and cash ready for easy auto-rickshaw hops.`,
+              hours: a1.est_hours || 2,
+            }
+          : {
+              time_of_day: 'Afternoon',
+              time_window: `${formatHourClock(arriveHour + 0.5)} – 04:00 PM`,
+              category: 'Sightseeing',
+              activity_name: `${destinationName} Landmark Trail & Local Lunch`,
+              description: `Visit the main heritage landmarks of ${destinationName} followed by a relaxed regional lunch.`,
+              practical_tip: `Hire a local auto-rickshaw or Easy Bike on an hourly round-trip basis to cover stops efficiently.`,
+              hours: 3,
+            },
+        {
+          time_of_day: 'Evening',
+          time_window: a2 ? '04:30 PM – 09:30 PM' : '05:00 PM – 09:30 PM',
+          category: 'Departure',
+          activity_name: a2
+            ? `${a2.name}, Dinner & Return ${transportMode} to ${startingCity}`
+            : `Local Stroll, Dinner & Return ${transportMode} to ${startingCity}`,
+          description: a2
+            ? `${a2.description || `Spend the golden hour visiting ${a2.name}.`} Have an early dinner, then head to the ${transportMode.toLowerCase()} terminal for your return trip to ${startingCity}.`
+            : `Take an unhurried evening walk, enjoy local dinner specialties, and board your return ${transportMode.toLowerCase()} back to ${startingCity}.`,
+          practical_tip: `Confirm return boarding time and terminal gate at least 30 minutes early (~${transitHours}h return transit).`,
+          hours: transitHours,
+        },
+      ];
 
       resultDays.push({
-        day_number: d,
-        title: d === 1 ? `Arrival & Key Highlights` : d === params.days ? `Final Exploration & Departure` : `Local Culture & Discovery`,
+        day_number: 1,
+        title: `Same-Day ${destinationName} Highlights & Return`,
         slots,
       });
+      return { days: resultDays };
+    }
+
+    for (let d = 1; d <= days; d++) {
+      const slots: Slot[] = [];
+
+      if (d === 1) {
+        const arriveHour = Math.min(14.5, 7 + transitHours);
+        const afternoonAttr = takeAttr();
+        const eveningAttr = takeAttr();
+
+        slots.push({
+          time_of_day: 'Morning',
+          time_window: `07:00 AM – ${formatHourClock(arriveHour)}`,
+          category: 'Transit',
+          activity_name: `${transportMode} Journey from ${startingCity} to ${destinationName}`,
+          description: `Board the morning ${transportMode.toLowerCase()} from ${startingCity} (~${transitHours}h journey) arriving in ${destinationName} around ${formatHourClock(arriveHour)}. Proceed to your hotel near the town center or main transit hub.`,
+          practical_tip: `One-way fare is ~৳${oneWayFare.toLocaleString()}/person. Pre-book ${roomsNeeded} twin-share room(s) (~৳${hotelRatePerNight.toLocaleString()}/room/night) for early check-in.`,
+          hours: transitHours,
+        });
+
+        slots.push({
+          time_of_day: 'Afternoon',
+          time_window: `${formatHourClock(arriveHour + 0.5)} – ${formatHourClock(Math.min(17.5, arriveHour + 3.5))}`,
+          category: afternoonAttr ? 'Sightseeing' : 'Stay',
+          activity_name: afternoonAttr
+            ? `Hotel Check-In, Lunch & ${afternoonAttr.name}`
+            : `Hotel Check-In, Lunch & Town Orientation`,
+          description: afternoonAttr
+            ? `Drop bags, freshen up, and enjoy lunch before heading out to ${afternoonAttr.name}. ${afternoonAttr.description || ''}`.trim()
+            : `Settle into your room, enjoy lunch featuring regional flavors, and explore the immediate town area without rushing.`,
+          practical_tip: `Use a local CNG/Easy Bike from your hotel to reach your afternoon stop comfortably; budget ~৳${Math.round(foodPerPersonDay * 0.5)}/person for lunch.`,
+          hours: afternoonAttr?.est_hours || 2.5,
+        });
+
+        slots.push({
+          time_of_day: 'Evening',
+          time_window: '05:30 PM – 08:30 PM',
+          category: eveningAttr ? 'Sightseeing' : 'Dining',
+          activity_name: eveningAttr
+            ? `${eveningAttr.name} & Regional Dinner`
+            : `Evening Market Walk & Regional Dinner`,
+          description: eveningAttr
+            ? `${eveningAttr.description || `Experience the evening atmosphere at ${eveningAttr.name}.`} Wrap up with dinner at a clean local eatery before resting for tomorrow.`
+            : `Stroll through local streets, try signature regional dishes around ৳${foodPerPersonDay}/person/day, and return to your hotel for an early rest.`,
+          practical_tip: `Carry light cash for local eateries, snacks, and return rickshaw fares.`,
+          hours: eveningAttr?.est_hours || 2,
+        });
+
+        resultDays.push({
+          day_number: 1,
+          title: `Arrival from ${startingCity}, Check-In & First Highlights`,
+          slots,
+        });
+      } else if (d === days) {
+        const morningAttr = takeAttr();
+        const extraAttr = takeAttr();
+        const returnStart = Math.max(15, 21 - transitHours);
+
+        slots.push({
+          time_of_day: 'Morning',
+          time_window: '08:00 AM – 11:30 AM',
+          category: 'Sightseeing',
+          activity_name: morningAttr
+            ? `Breakfast & Visit ${morningAttr.name}`
+            : `Breakfast & Morning Heritage / Scenic Walk`,
+          description: morningAttr
+            ? `Start with breakfast at your stay, then explore ${morningAttr.name} during the coolest, quietest morning hours. ${morningAttr.description || ''}`.trim()
+            : `Enjoy breakfast, revisit your favorite neighborhood spot or local craft market, and capture morning photos before packing up.`,
+          practical_tip: `Morning hours have softer sunlight and lower crowds; keep luggage packed at hotel reception if visiting far spots before checkout.`,
+          hours: morningAttr?.est_hours || 2.5,
+        });
+
+        slots.push({
+          time_of_day: 'Afternoon',
+          time_window: '12:00 PM – 03:30 PM',
+          category: extraAttr ? 'Sightseeing' : 'Dining',
+          activity_name: extraAttr
+            ? `Hotel Check-Out, Lunch & ${extraAttr.name}`
+            : `Hotel Check-Out, Farewell Lunch & Last-Minute Souvenirs`,
+          description: extraAttr
+            ? `Check out by noon (confirming ${nights} night${nights === 1 ? '' : 's'} settled), enjoy lunch, and make a relaxed final visit to ${extraAttr.name}.`
+            : `Check out by 12:00 PM, enjoy a hearty farewell meal with local specialties, and pick up regional sweets or crafts near the main bazaar.`,
+          practical_tip: `Keep your hotel receipt/luggage tag handy and leave enough buffer before evening terminal transfer.`,
+          hours: extraAttr?.est_hours || 2.5,
+        });
+
+        slots.push({
+          time_of_day: 'Evening',
+          time_window: `${formatHourClock(returnStart)} – ${formatHourClock(returnStart + transitHours)}`,
+          category: 'Departure',
+          activity_name: `Return ${transportMode} Back to ${startingCity}`,
+          description: `Arrive at the ${transportMode.toLowerCase()} terminal 30 minutes before departure and ride comfortably back to ${startingCity} (~${transitHours}h).`,
+          practical_tip: `Return fare is included in your ৳${(oneWayFare * 2 * travelers).toLocaleString()} round-trip transit estimate.`,
+          hours: transitHours,
+        });
+
+        resultDays.push({
+          day_number: d,
+          title: `Morning Exploration, Check-Out & Return to ${startingCity}`,
+          slots,
+        });
+      } else {
+        const mAttr = takeAttr();
+        const aAttr = takeAttr();
+        const eAttr = takeAttr();
+
+        slots.push({
+          time_of_day: 'Morning',
+          time_window: '08:30 AM – 12:00 PM',
+          category: 'Sightseeing',
+          activity_name: mAttr ? mAttr.name : `${destinationName} Morning Discovery`,
+          description: mAttr
+            ? `${mAttr.description || `Spend the fresh morning hours touring ${mAttr.name}.`} Start right after breakfast to beat midday heat and weekend crowds.`
+            : `Head out after breakfast for an unhurried morning exploring scenic and cultural highlights around ${destinationName}.`,
+          practical_tip: `Negotiate a half-day local CNG/auto package if visiting stops slightly outside town.`,
+          hours: mAttr?.est_hours || 3,
+        });
+
+        slots.push({
+          time_of_day: 'Afternoon',
+          time_window: '01:00 PM – 04:30 PM',
+          category: aAttr ? 'Sightseeing' : 'Dining',
+          activity_name: aAttr ? `Local Lunch & ${aAttr.name}` : `Regional Lunch & Relaxed Cultural Walk`,
+          description: aAttr
+            ? `Enjoy a local midday lunch, then continue to ${aAttr.name}. ${aAttr.description || ''}`.trim()
+            : `Sample popular dishes from ${destinationName}'s cuisine and take a calm afternoon break out of the midday sun.`,
+          practical_tip: `Stay hydrated and budget ~৳${foodPerPersonDay}/person for today's meals and tea stops.`,
+          hours: aAttr?.est_hours || 2.5,
+        });
+
+        slots.push({
+          time_of_day: 'Evening',
+          time_window: '05:00 PM – 08:30 PM',
+          category: eAttr ? 'Sightseeing' : 'Dining',
+          activity_name: eAttr ? `${eAttr.name} & Dinner` : `Sunset Spot, Local Market & Dinner`,
+          description: eAttr
+            ? `${eAttr.description || `Catch sunset views at ${eAttr.name}.`} Follow up with dinner before heading back to your hotel.`
+            : `Unwind by the riverfront or town square at sunset, explore evening food stalls, and return to your accommodation.`,
+          practical_tip: `Evenings are ideal for family-friendly dining and picking up local snacks.`,
+          hours: eAttr?.est_hours || 2.5,
+        });
+
+        resultDays.push({
+          day_number: d,
+          title: `Full-Day ${destinationName} Culture & Sightseeing`,
+          slots,
+        });
+      }
     }
 
     return { days: resultDays };

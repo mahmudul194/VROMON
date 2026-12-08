@@ -1,5 +1,9 @@
 import { Body, Controller, Injectable, Module, NotFoundException, Post, UsePipes } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import {
+  calculateBudgetFeasibility,
+  selectOptimalTransport,
+} from '@vromon/shared';
 import { z } from 'zod';
 import { AiService } from '../ai/ai.service';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
@@ -9,6 +13,10 @@ const GenerateItinerarySchema = z.object({
   destination_id: z.number().int().positive(),
   days: z.number().int().min(1).max(15),
   usable_hours: z.number().min(4).max(200),
+  starting_city: z.string().trim().min(1).max(60).optional(),
+  travelers: z.number().int().min(1).max(30).optional(),
+  budget: z.number().min(500).max(500000).optional(),
+  travel_month: z.number().int().min(1).max(12).optional(),
 });
 
 @Injectable()
@@ -21,17 +29,73 @@ export class ItinerariesService {
   async generate(input: z.infer<typeof GenerateItinerarySchema>) {
     const dest = await this.prisma.destination.findUnique({
       where: { destination_id: input.destination_id },
-      include: { attractions: true },
+      include: {
+        division: true,
+        attractions: true,
+        transport_options: { include: { city: true } },
+        monthly_conditions: true,
+      },
     });
 
     if (!dest) {
       throw new NotFoundException('Destination not found');
     }
 
+    const startingCity = input.starting_city || 'Dhaka';
+    const travelers = input.travelers || 2;
+    const travelMonth = input.travel_month || 12;
+
+    const transportList = dest.transport_options.map((t) => ({
+      mode: t.mode as 'Bus' | 'Train' | 'Launch',
+      fare_per_person: Number(t.fare_per_person),
+      travel_hours: Number(t.travel_hours),
+      city_name: t.city.name,
+    }));
+
+    const selectedTransport = selectOptimalTransport(transportList, startingCity) || {
+      mode: 'Bus' as const,
+      fare_per_person: 650,
+      travel_hours: 6,
+      city_name: startingCity,
+    };
+
+    const hotelRatePerNight = Number(dest.hotel_cost_per_room_night);
+    const foodPerPersonDay = Number(dest.food_cost_per_person_day);
+    const localFeesPerPerson = Number(dest.local_fees_per_person);
+    const effectiveBudget = input.budget || 15000;
+
+    const budgetEval = calculateBudgetFeasibility({
+      budget: effectiveBudget,
+      travelers,
+      days: input.days,
+      oneWayFarePerPerson: selectedTransport.fare_per_person,
+      hotelCostPerRoomNight: hotelRatePerNight,
+      foodCostPerPersonDay: foodPerPersonDay,
+      localFeesPerPerson,
+    });
+
+    const monthCond = dest.monthly_conditions.find((m) => m.month_no === travelMonth);
+
     const itinerary = await this.aiService.generateItinerary({
       destinationName: dest.name,
+      district: dest.district,
+      division: dest.division?.name || '',
+      description: dest.description,
       days: input.days,
       usableHours: input.usable_hours,
+      startingCity,
+      travelers,
+      budget: effectiveBudget,
+      transportMode: selectedTransport.mode,
+      oneWayFare: selectedTransport.fare_per_person,
+      transitHours: selectedTransport.travel_hours,
+      hotelRatePerNight,
+      foodPerPersonDay,
+      roomsNeeded: budgetEval.cost_breakdown.rooms_needed,
+      nights: budgetEval.cost_breakdown.nights,
+      weatherRating: monthCond?.weather_rating ?? 4,
+      weatherNote: monthCond?.weather_note ?? null,
+      crowdLevel: monthCond?.crowd_level ?? 'Medium',
       attractions: dest.attractions.map((a) => ({
         name: a.name,
         description: a.description,
@@ -44,6 +108,20 @@ export class ItinerariesService {
       destination_name: dest.name,
       total_days: input.days,
       usable_hours: input.usable_hours,
+      logistics: {
+        starting_city: startingCity,
+        transport_mode: selectedTransport.mode,
+        one_way_fare: selectedTransport.fare_per_person,
+        transit_hours: selectedTransport.travel_hours,
+        hotel_rate_per_night: hotelRatePerNight,
+        food_per_person_day: foodPerPersonDay,
+        local_fees_per_person: localFeesPerPerson,
+        cost_breakdown: budgetEval.cost_breakdown,
+        feasibility_status: budgetEval.feasibility_status,
+        weather_rating: monthCond?.weather_rating ?? 4,
+        weather_note: monthCond?.weather_note ?? null,
+        crowd_level: monthCond?.crowd_level ?? 'Medium',
+      },
       ...itinerary,
     };
   }

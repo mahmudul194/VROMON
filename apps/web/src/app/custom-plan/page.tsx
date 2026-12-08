@@ -189,6 +189,10 @@ function CustomPlanInner() {
         destination_id: baseTarget.destination_id,
         days: effectiveQuery.days,
         usable_hours: baseTarget.usable_hours,
+        starting_city: effectiveQuery.starting_city,
+        travelers: effectiveQuery.travelers,
+        budget: effectiveQuery.budget,
+        travel_month: effectiveQuery.travel_month,
       }),
     })
       .then((res) => {
@@ -204,7 +208,14 @@ function CustomPlanInner() {
     return () => {
       active = false;
     };
-  }, [baseTarget, effectiveQuery.days]);
+  }, [
+    baseTarget,
+    effectiveQuery.days,
+    effectiveQuery.starting_city,
+    effectiveQuery.travelers,
+    effectiveQuery.budget,
+    effectiveQuery.travel_month,
+  ]);
 
   const handleRecalculateTrip = () => {
     const params = new URLSearchParams({
@@ -677,20 +688,37 @@ function CustomPlanInner() {
                       {(day.slots || []).map((slot: any, sIdx: number) => (
                         <div
                           key={`${day.day_number}-${sIdx}`}
-                          className="flex flex-col justify-between gap-2 rounded-xl border border-[#D5E6CF]/70 bg-white p-4 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-2 rounded-xl border border-[#D5E6CF]/70 bg-white p-4 sm:flex-row sm:items-start"
                         >
-                          <div>
-                            <span className="inline-block rounded-full bg-[#FFF5D6] px-2.5 py-0.5 text-[13px] font-bold uppercase text-[#7A5A00]">
-                              {slot.time_of_day}
-                            </span>
-                            <h4 className="mt-1.5 text-[16px] font-bold text-[#1F2A1F]">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="inline-block rounded-full bg-[#FFF5D6] px-2.5 py-0.5 text-[13px] font-bold uppercase text-[#7A5A00]">
+                                {slot.time_of_day}
+                              </span>
+                              {slot.time_window && (
+                                <span className="rounded-full bg-[#F6FAF3] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F2A1F]">
+                                  {slot.time_window}
+                                </span>
+                              )}
+                              {slot.category && (
+                                <span className="rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[12px] font-bold text-[#145219]">
+                                  {slot.category}
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="pt-0.5 text-[16px] font-bold text-[#1F2A1F]">
                               {slot.activity_name}
                             </h4>
-                            <p className="mt-0.5 text-[14px] text-[#41493E]">
+                            <p className="text-[14px] text-[#41493E]">
                               {slot.description}
                             </p>
+                            {slot.practical_tip && (
+                              <p className="text-[13px] font-medium text-[#557945]">
+                                Tip: {slot.practical_tip}
+                              </p>
+                            )}
                           </div>
-                          <span className="shrink-0 self-start rounded-full bg-[#EAF7E6] px-3 py-1 text-[14px] font-bold text-[#2F6B2F] sm:self-center">
+                          <span className="shrink-0 self-start rounded-full bg-[#EAF7E6] px-3 py-1 text-[14px] font-bold text-[#2F6B2F]">
                             {slot.hours}h
                           </span>
                         </div>

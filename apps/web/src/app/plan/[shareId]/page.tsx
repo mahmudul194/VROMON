@@ -141,13 +141,25 @@ export default function SharedPlanPage() {
                     className="flex flex-col justify-between gap-3 rounded-2xl bg-[#EEF5EC] p-4 sm:flex-row sm:items-start"
                   >
                     <div className="space-y-1">
-                      <span className="inline-block rounded-full bg-white px-3 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
-                        {slot.time_of_day}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-block rounded-full bg-white px-3 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
+                          {slot.time_of_day}
+                        </span>
+                        {slot.time_window && (
+                          <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[13px] font-semibold text-[#1F2A1F]">
+                            {slot.time_window}
+                          </span>
+                        )}
+                      </div>
                       <h3 className="text-[16px] font-bold text-[#1F2A1F]">{slot.activity_name}</h3>
                       {slot.description && (
                         <p className="text-[14px] leading-relaxed text-[#41493E]">
                           {slot.description}
+                        </p>
+                      )}
+                      {slot.practical_tip && (
+                        <p className="text-[13px] font-medium text-[#557945]">
+                          Tip: {slot.practical_tip}
                         </p>
                       )}
                     </div>
