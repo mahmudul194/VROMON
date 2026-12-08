@@ -742,7 +742,14 @@ export default function HomePage() {
               </h2>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/explore"
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-[#1F2A1F]/20 bg-white px-5 text-[14px] font-bold text-[#1F2A1F] transition hover:bg-[#F6FAF3]"
+              >
+                <span>View all 64 districts</span>
+                <ArrowRight className="h-4 w-4 text-[#2F6B2F]" />
+              </Link>
               <button
                 type="button"
                 onClick={() => setCarouselOffset((prev) => Math.max(0, prev - 1))}
@@ -783,29 +790,26 @@ export default function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-black/10 to-black/75" />
 
-                <div className="relative z-10 flex items-center justify-between p-5">
-                  <span className="rounded-full bg-[#5D9253] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
-                    {dest.cost_level === 'High' ? 'Comfort' : 'Fits'}
-                  </span>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1F2A1F]/75 backdrop-blur border-2 border-[#5D9253] text-[14px] font-bold text-white">
-                    {97 - idx * 2}%
+                  <div className="relative z-10 flex items-center justify-between p-5">
+                    <span className="rounded-full bg-[#5D9253] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
+                      {dest.division}
+                    </span>
                   </div>
-                </div>
 
-                <div className="relative z-10 m-4 rounded-[22px] bg-[#1F2A1F]/80 border border-white/20 p-5 text-white">
-                  <h3 className="text-[24px] font-semibold leading-tight truncate">{dest.name}</h3>
-                  <p className="mt-1 text-[14px] text-white/85 truncate">
-                    {dest.division} · {dest.min_hours_needed}h min
-                  </p>
-                  <div className="mt-3 flex items-baseline justify-between">
-                    <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/75">
-                      Room / Night
-                    </span>
-                    <span className="text-[18px] font-bold text-[#FFCB3D]">
-                      ৳ {Number(dest.hotel_cost_per_room_night).toLocaleString()}
-                    </span>
+                  <div className="relative z-10 m-4 rounded-[22px] bg-[#1F2A1F]/80 border border-white/20 p-5 text-white">
+                    <h3 className="text-[24px] font-semibold leading-tight truncate">{dest.name}</h3>
+                    <p className="mt-1 text-[14px] text-white/85 truncate">
+                      {dest.district} District · Bangladesh
+                    </p>
+                    <div className="mt-3 flex items-center justify-between">
+                      <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/75">
+                        Heritage &amp; Sights
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[14px] font-bold text-[#FFCB3D]">
+                        Explore <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
                   </div>
-                </div>
               </Link>
             ))}
           </div>

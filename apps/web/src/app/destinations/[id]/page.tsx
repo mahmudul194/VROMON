@@ -12,6 +12,8 @@ import {
   CloudSun,
   Compass,
   GitCompare,
+  Landmark,
+  Lock,
   MapPin,
   ShieldCheck,
   Sparkles,
@@ -25,6 +27,7 @@ import {
   selectOptimalTransport,
 } from '@vromon/shared';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import { DestinationMap } from '@/components/DestinationMap';
 import { ClimateChart } from '@/components/ClimateChart';
 import { CostChart } from '@/components/CostChart';
@@ -39,8 +42,11 @@ export default function DestinationDetailPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const id = params.id as string;
+  const { user, loading: authLoading } = useAuth();
+  const isLoggedIn = !authLoading && Boolean(user);
 
   const [dest, setDest] = useState<any>(null);
+  const [siblingSpots, setSiblingSpots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [travelers, setTravelers] = useState(Number(searchParams.get('travelers') || 2));
@@ -51,8 +57,23 @@ export default function DestinationDetailPage() {
 
   useEffect(() => {
     setLoading(true);
-    apiFetch(`/destinations/${id}`)
-      .then(setDest)
+    Promise.all([
+      apiFetch<any>(`/destinations/${id}`),
+      apiFetch<any[]>('/destinations').catch(() => []),
+    ])
+      .then(([dData, list]) => {
+        setDest(dData);
+        if (dData && Array.isArray(list)) {
+          setSiblingSpots(
+            list.filter(
+              (item) =>
+                item.destination_id !== dData.destination_id &&
+                item.district &&
+                item.district === dData.district,
+            ),
+          );
+        }
+      })
       .catch(() => setDest(null))
       .finally(() => setLoading(false));
   }, [id]);
@@ -98,10 +119,10 @@ export default function DestinationDetailPage() {
       <div className="mx-auto max-w-2xl space-y-4 p-16 text-center">
         <h1 className="text-[36px] md:text-[40px] font-extrabold text-[#1F2A1F]">Destination not found</h1>
         <Link
-          href="/plan"
+          href={isLoggedIn ? '/plan' : '/explore'}
           className="inline-flex rounded-full bg-[#2F6B2F] px-6 py-2.5 text-[14px] font-bold text-white"
         >
-          Back to Planner
+          {isLoggedIn ? 'Back to Planner' : 'Back to 64 Districts'}
         </Link>
       </div>
     );
@@ -122,22 +143,24 @@ export default function DestinationDetailPage() {
       {/* Top Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/plan"
+          href={isLoggedIn ? '/plan' : '/explore'}
           className="inline-flex items-center gap-2 rounded-full border border-[#D5E6CF] bg-white px-4 py-2 text-[14px] font-bold text-[#1F2A1F] shadow-sm hover:bg-[#eaf7e6]"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-[#2F6B2F]" />
-          <span>Back to Planner</span>
+          <span>{isLoggedIn ? 'Back to Planner' : 'Back to 64 Districts'}</span>
         </Link>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/compare?ids=${dest.destination_id}&budget=${budget}&travelers=${travelers}&days=${days}&month=${month}&city=${encodeURIComponent(startingCity)}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E6CF] bg-white px-4 py-2 text-[14px] font-bold text-[#1F2A1F] hover:bg-[#eaf7e6]"
-          >
-            <GitCompare className="h-3.5 w-3.5 text-[#2F6B2F]" />
-            Compare District
-          </Link>
-        </div>
+        {isLoggedIn && (
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/compare?ids=${dest.destination_id}&budget=${budget}&travelers=${travelers}&days=${days}&month=${month}&city=${encodeURIComponent(startingCity)}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E6CF] bg-white px-4 py-2 text-[14px] font-bold text-[#1F2A1F] hover:bg-[#eaf7e6]"
+            >
+              <GitCompare className="h-3.5 w-3.5 text-[#2F6B2F]" />
+              Compare District
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Stitch 09_detail Hero Banner */}
@@ -153,15 +176,17 @@ export default function DestinationDetailPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#1F2A1F]/85 via-[#1F2A1F]/25 to-transparent" />
 
-          <div className="absolute right-5 top-5 flex items-center gap-3 rounded-2xl border border-white/20 bg-[#1F2A1F]/85 px-4 py-2.5 text-white backdrop-blur-md">
-            <div>
-              <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#D5E6CF]">
-                Feasibility Score
-              </p>
-              <p className="text-2xl font-black leading-none text-[#FFCB3D]">{compositeScore}</p>
+          {isLoggedIn && (
+            <div className="absolute right-5 top-5 flex items-center gap-3 rounded-2xl border border-white/20 bg-[#1F2A1F]/85 px-4 py-2.5 text-white backdrop-blur-md">
+              <div>
+                <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#D5E6CF]">
+                  Feasibility Score
+                </p>
+                <p className="text-2xl font-black leading-none text-[#FFCB3D]">{compositeScore}</p>
+              </div>
+              <ScoreRing score={compositeScore} size={48} />
             </div>
-            <ScoreRing score={compositeScore} size={48} />
-          </div>
+          )}
 
           <div className="absolute bottom-6 left-6 right-6 flex flex-col gap-4 text-white sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -169,10 +194,19 @@ export default function DestinationDetailPage() {
                 <span className="rounded-full bg-[#FFCB3D] px-3 py-1 text-[14px] font-extrabold text-[#1F2A1F]">
                   {dest.division} Division
                 </span>
-                <FeasibilityBadge status={budgetCheck.feasibility_status} />
-                <span className="rounded-full bg-white/20 px-3 py-1 text-[14px] font-bold backdrop-blur-sm">
-                  {dest.cost_level} Cost Tier
-                </span>
+                {isLoggedIn ? (
+                  <>
+                    <FeasibilityBadge status={budgetCheck.feasibility_status} />
+                    <span className="rounded-full bg-white/20 px-3 py-1 text-[14px] font-bold backdrop-blur-sm">
+                      {dest.cost_level} Cost Tier
+                    </span>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[14px] font-bold backdrop-blur-sm">
+                    <Landmark className="h-3.5 w-3.5 text-[#FFCB3D]" />
+                    Heritage &amp; Cultural Guide
+                  </span>
+                )}
               </div>
               <h1 className="text-[36px] md:text-[40px] font-extrabold tracking-tight sm:text-4xl">
                 {dest.name} {dest.name_bn ? `(${dest.name_bn})` : ''}
@@ -190,10 +224,14 @@ export default function DestinationDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             {[
               { href: '#overview', label: 'Overview' },
-              { href: '#budget', label: 'Budget' },
-              { href: '#feasibility', label: 'Feasibility' },
-              { href: '#climate', label: 'Climate & Crowd' },
-              { href: '#attractions', label: 'Attractions' },
+              ...(isLoggedIn
+                ? [
+                    { href: '#budget', label: 'Budget' },
+                    { href: '#feasibility', label: 'Feasibility' },
+                  ]
+                : []),
+              { href: '#attractions', label: 'Famous & Heritage' },
+              { href: '#climate', label: 'Best Seasons' },
               { href: '#map', label: 'Map' },
             ].map((tab) => (
               <a
@@ -233,7 +271,7 @@ export default function DestinationDetailPage() {
           >
             <div className="mb-3 flex items-center gap-2 text-[14px] font-extrabold uppercase tracking-wider text-[#2F6B2F]">
               <Sparkles className="h-4 w-4" />
-              Why {dest.name} fits this profile
+              {isLoggedIn ? `Why ${dest.name} fits this profile` : `About ${dest.district} & Cultural Highlights`}
             </div>
             <p className="text-[16px] leading-relaxed text-[#1F2A1F] sm:text-base">
               {dest.description}
@@ -248,13 +286,33 @@ export default function DestinationDetailPage() {
                 </span>
               ))}
             </div>
+            {siblingSpots.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#E5F0E0] pt-4">
+                <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                  Also in {dest.district} District:
+                </span>
+                {siblingSpots.map((sib) => (
+                  <Link
+                    key={sib.destination_id}
+                    href={`/destinations/${sib.destination_id}`}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F6FAF3] border border-[#D5E6CF] px-3 py-1 text-[14px] font-bold text-[#2F6B2F] hover:bg-[#EAF7E6]"
+                  >
+                    <span>{sib.name}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
 
-          {/* Budget Breakdown Card */}
-          <section
-            id="budget"
-            className="scroll-mt-24 space-y-5 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm sm:p-8"
-          >
+          {/* Budget & Transit Sections — Authenticated Only (Hidden for public cultural browsing) */}
+          {isLoggedIn && (
+            <>
+              {/* Budget Breakdown Card */}
+              <section
+                id="budget"
+                className="scroll-mt-24 space-y-5 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm sm:p-8"
+              >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-extrabold text-[#1F2A1F]">
@@ -382,6 +440,8 @@ export default function DestinationDetailPage() {
               </table>
             </div>
           </section>
+            </>
+          )}
 
           {/* 12-Month Climate & Crowd Index */}
           <section
@@ -500,10 +560,11 @@ export default function DestinationDetailPage() {
           </section>
         </div>
 
-        {/* Sticky Right Curated Package Sidebar (Stitch #17 White Package Card) */}
+        {/* Sticky Right Sidebar: Full Package if Logged In, Heritage Unlock CTA if Logged Out */}
         <aside className="space-y-5 lg:col-span-4">
           <div className="sticky top-24 space-y-5">
-            <div className="space-y-5 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient">
+            {isLoggedIn ? (
+              <div className="space-y-5 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
@@ -613,6 +674,47 @@ export default function DestinationDetailPage() {
                 </p>
               </div>
             </div>
+            ) : (
+              <div className="space-y-5 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EAF7E6] text-[#2F6B2F]">
+                    <Lock className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                      Member Feature
+                    </span>
+                    <h2 className="mt-0.5 text-[22px] font-bold text-[#1F2A1F]">
+                      Unlock Budget &amp; Fare Planning
+                    </h2>
+                  </div>
+                </div>
+
+                <p className="text-[15px] leading-relaxed text-[#41493E]">
+                  Sign in to view real-time Bus, Train, and Launch ticket fares from your city,
+                  estimated hotel stay rates, 6-factor feasibility scoring, and a custom Day-by-Day
+                  Plan for {dest.name}.
+                </p>
+
+                <div className="space-y-2.5 pt-1">
+                  <Link
+                    href={`/login?next=${encodeURIComponent(`/destinations/${dest.destination_id}`)}`}
+                    className="vromon-press flex h-12 w-full items-center justify-between rounded-full bg-[#2F6B2F] pl-6 pr-2 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#145219]"
+                  >
+                    <span>Sign in to view costs</span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFCB3D] text-[#1F2A1F]">
+                      <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
+                    </span>
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="flex h-11 w-full items-center justify-center rounded-full border border-[#D5E6CF] bg-[#F6FAF3] text-[14px] font-bold text-[#1F2A1F] transition hover:bg-[#EAF7E6]"
+                  >
+                    Create free account
+                  </Link>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2.5 rounded-[24px] border border-[#D5E6CF] bg-white p-5 shadow-sm text-[14px] text-[#41493E]">
               <p className="text-[15px] font-bold text-[#1F2A1F]">Quick Explorer Tips</p>

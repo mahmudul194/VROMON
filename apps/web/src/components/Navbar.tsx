@@ -19,7 +19,7 @@ export function Navbar() {
     ? [
         { href: '/#features', label: 'Features' },
         { href: '/#how-it-works', label: 'How it works' },
-        { href: '/#destinations', label: 'Explore' },
+        { href: '/explore', label: 'Explore' },
       ]
     : user
       ? [
@@ -28,7 +28,7 @@ export function Navbar() {
         ]
       : [
           { href: '/', label: 'Home' },
-          { href: '/#destinations', label: 'Explore' },
+          { href: '/explore', label: 'Explore' },
         ];
 
   useEffect(() => {
@@ -67,9 +67,9 @@ export function Navbar() {
           : 'sticky top-0 z-50 w-full px-4 pt-4 sm:px-6'
       }
     >
-      <nav className="glass-surface mx-auto flex h-[70px] max-w-[1180px] items-center justify-between rounded-full px-4 pl-5 shadow-[0_20px_60px_rgba(31,42,31,0.10)]">
+      <nav className="glass-surface mx-auto flex h-[70px] max-w-[1180px] items-center justify-between rounded-full px-4 pl-5 shadow-[0_20px_60px_rgba(31,42,31,0.10)] md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4">
         {/* Left: Standalone Full Horizontal Logo (keeps logged-in travelers inside app) */}
-        <Link href={user ? '/plan' : '/'} className="flex shrink-0 items-center py-1">
+        <Link href={user ? '/plan' : '/'} className="flex shrink-0 items-center py-1 md:justify-self-start">
           <img
             src="/vromon_logo.png"
             alt="VROMON"
@@ -78,7 +78,7 @@ export function Navbar() {
         </Link>
 
         {/* Center Navigation Pills */}
-        <div className="hidden items-center gap-1.5 md:flex">
+        <div className="hidden items-center gap-1.5 md:flex md:justify-self-center">
           {navLinks.map((link) => {
             const active =
               link.href === pathname ||
@@ -100,7 +100,7 @@ export function Navbar() {
         </div>
 
         {/* Right Actions */}
-        <div className="hidden shrink-0 items-center gap-4 md:flex">
+        <div className="hidden shrink-0 items-center gap-4 md:flex md:justify-self-end">
           {user ? (
             <div className="flex items-center gap-2.5">
               <Link
