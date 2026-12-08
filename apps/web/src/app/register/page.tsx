@@ -208,7 +208,9 @@ function RegisterInner() {
       setStep('success');
       const nextUrl = searchParams.get('next');
       const target =
-        nextUrl && nextUrl.startsWith('/') && !nextUrl.startsWith('//') ? nextUrl : '/plan';
+        nextUrl && nextUrl.startsWith('/') && nextUrl !== '/' && !nextUrl.startsWith('//')
+          ? nextUrl
+          : '/plan';
       setTimeout(() => router.push(target), 1400);
     } catch (err: any) {
       setError(err.message || 'Invalid verification code.');

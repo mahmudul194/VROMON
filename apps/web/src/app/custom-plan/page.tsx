@@ -68,9 +68,11 @@ function CustomPlanInner() {
 
   const searchKey = searchParams.toString();
 
+  const rawWishes = searchParams.get('wishes')?.trim() || '';
+
   const initialQuery = useMemo(
     () => ({
-      wishes: searchParams.get('wishes') || 'Plan a family trip in Cumilla under 10k BDT',
+      wishes: rawWishes,
       budget: Number(searchParams.get('budget') || 15000),
       travelers: Number(searchParams.get('travelers') || 2),
       days: Number(searchParams.get('days') || 2),
@@ -78,7 +80,7 @@ function CustomPlanInner() {
       starting_city: searchParams.get('starting_city') || 'Dhaka',
       has_holiday: searchParams.get('has_holiday') === 'true',
     }),
-    [searchParams],
+    [searchParams, rawWishes],
   );
 
   const [loading, setLoading] = useState(true);
@@ -121,6 +123,10 @@ function CustomPlanInner() {
   }, []);
 
   useEffect(() => {
+    if (!initialQuery.wishes) {
+      router.replace('/plan');
+      return;
+    }
     let active = true;
     setLoading(true);
     setError('');
@@ -164,7 +170,7 @@ function CustomPlanInner() {
     return () => {
       active = false;
     };
-  }, [initialQuery, searchKey, hydrateFromResponse]);
+  }, [initialQuery, searchKey, hydrateFromResponse, router]);
 
   // Live instant math recalculation for What-If budget slider
   const liveItem = useMemo(() => {

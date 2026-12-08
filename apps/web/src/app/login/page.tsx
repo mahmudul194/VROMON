@@ -54,7 +54,7 @@ function LoginInner() {
       });
       setSession(res.access_token, res.user);
       const nextUrl = searchParams.get('next');
-      if (nextUrl && nextUrl.startsWith('/') && !nextUrl.startsWith('//')) {
+      if (nextUrl && nextUrl.startsWith('/') && nextUrl !== '/' && !nextUrl.startsWith('//')) {
         router.push(nextUrl);
       } else {
         router.push('/plan');

@@ -19,16 +19,14 @@ export function Navbar() {
     ? [
         { href: '/#features', label: 'Features' },
         { href: '/#how-it-works', label: 'How it works' },
-        { href: '/plan', label: 'Destinations' },
-        { href: '/compare', label: 'Compare' },
-        ...(user ? [{ href: '/trips', label: 'My Trips' }] : []),
+        { href: '/plan', label: 'Explore' },
       ]
-    : [
-        { href: '/plan', label: 'Plan' },
-        { href: '/results', label: 'Results' },
-        { href: '/compare', label: 'Compare' },
-        ...(user ? [{ href: '/trips', label: 'My Trips' }] : []),
-      ];
+    : user
+      ? [
+          { href: '/plan', label: 'Planner' },
+          { href: '/trips', label: 'My Trips' },
+        ]
+      : [{ href: '/plan', label: 'Planner' }];
 
   useEffect(() => {
     if (!logoutModalOpen && !mobileOpen) return;
@@ -67,8 +65,8 @@ export function Navbar() {
       }
     >
       <nav className="glass-surface mx-auto flex h-[70px] max-w-[1180px] items-center justify-between rounded-full px-4 pl-5 shadow-[0_20px_60px_rgba(31,42,31,0.10)]">
-        {/* Left: Standalone Full Horizontal Logo (no extra text) */}
-        <Link href="/" className="flex shrink-0 items-center py-1">
+        {/* Left: Standalone Full Horizontal Logo (keeps logged-in travelers inside app) */}
+        <Link href={user ? '/plan' : '/'} className="flex shrink-0 items-center py-1">
           <img
             src="/vromon_logo.png"
             alt="VROMON"
@@ -179,7 +177,7 @@ export function Navbar() {
             {/* Sheet Header */}
             <div className="flex items-center justify-between pb-2">
               <Link
-                href="/"
+                href={user ? '/plan' : '/'}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center"
               >

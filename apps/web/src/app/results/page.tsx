@@ -56,11 +56,11 @@ function ResultsInner() {
   const discoverAll = searchParams.get('discover') === 'all';
   const searchKey = searchParams.toString();
 
+  const rawWishes = searchParams.get('wishes')?.trim() || '';
+
   const initialQuery = useMemo(
     () => ({
-      wishes:
-        searchParams.get('wishes') ||
-        'quiet hill place with tea gardens, good in winter, under 15000 taka for two people',
+      wishes: rawWishes,
       budget: Number(searchParams.get('budget') || 15000),
       travelers: Number(searchParams.get('travelers') || 2),
       days: Number(searchParams.get('days') || 3),
@@ -68,7 +68,7 @@ function ResultsInner() {
       starting_city: searchParams.get('starting_city') || 'Dhaka',
       has_holiday: searchParams.get('has_holiday') === 'true',
     }),
-    [searchParams],
+    [searchParams, rawWishes],
   );
 
   const [loading, setLoading] = useState(true);
@@ -129,6 +129,10 @@ function ResultsInner() {
   }, [loading]);
 
   useEffect(() => {
+    if (!initialQuery.wishes) {
+      router.replace('/plan');
+      return;
+    }
     let active = true;
     setLoading(true);
     setError('');

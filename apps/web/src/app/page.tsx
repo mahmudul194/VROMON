@@ -26,6 +26,7 @@ import {
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { Reveal } from '@/components/MotionPrimitives';
+import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 
 const QUICK_CHIPS = [
   { label: 'Weekend in Sylhet under 8000', tag: 'budget' },
@@ -89,7 +90,7 @@ const SEASONAL_MONTHS = [
 
 export default function HomePage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [wishes, setWishes] = useState('');
   const [ctaWishes, setCtaWishes] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -100,6 +101,12 @@ export default function HomePage() {
   const [startingCity, setStartingCity] = useState('Dhaka');
   const [destinations, setDestinations] = useState<any[]>([]);
   const [carouselOffset, setCarouselOffset] = useState(0);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace('/plan');
+    }
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     if (!user) return;
@@ -147,6 +154,10 @@ export default function HomePage() {
   };
 
   const visibleSeasonPicks = destinations.slice(carouselOffset, carouselOffset + 4);
+
+  if (user) {
+    return <VromonCompassLoader size="page" label="Opening your Trip Planner..." />;
+  }
 
   return (
     <div className="relative overflow-hidden bg-[#E5F0E0]">
