@@ -799,7 +799,7 @@ function ResultsInner() {
                   Reset
                 </button>
               ) : (
-                <span className="rounded-full bg-[#eaf7e6] px-2.5 py-0.5 text-[14px] font-bold text-[#2F6B2F]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#eaf7e6] px-2.5 py-0.5 text-[14px] font-bold text-[#2F6B2F]">
                   Instant Math
                 </span>
               )}

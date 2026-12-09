@@ -677,11 +677,11 @@ function CustomPlanInner() {
                     key={day.day_number}
                     className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-5"
                   >
-                    <div className="mb-3 flex items-center gap-3">
-                      <span className="rounded-full bg-[#2F6B2F] px-3.5 py-1 text-[13px] font-extrabold uppercase tracking-[0.06em] text-white">
+                    <div className="mb-3 flex flex-wrap items-center gap-3">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[#2F6B2F] px-3.5 py-1 text-[13px] font-extrabold uppercase tracking-[0.06em] text-white">
                         Day {day.day_number}
                       </span>
-                      <h3 className="text-[18px] font-bold text-[#1F2A1F]">{day.title}</h3>
+                      <h3 className="min-w-0 text-[18px] font-bold text-[#1F2A1F]">{day.title}</h3>
                     </div>
 
                     <div className="space-y-2.5">
@@ -690,18 +690,18 @@ function CustomPlanInner() {
                           key={`${day.day_number}-${sIdx}`}
                           className="flex flex-col justify-between gap-2 rounded-xl border border-[#D5E6CF]/70 bg-white p-4 sm:flex-row sm:items-start"
                         >
-                          <div className="space-y-1">
+                          <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="inline-block rounded-full bg-[#FFF5D6] px-2.5 py-0.5 text-[13px] font-bold uppercase text-[#7A5A00]">
+                              <span className="inline-block shrink-0 whitespace-nowrap rounded-full bg-[#FFF5D6] px-2.5 py-0.5 text-[13px] font-bold uppercase text-[#7A5A00]">
                                 {slot.time_of_day}
                               </span>
                               {slot.time_window && (
-                                <span className="rounded-full bg-[#F6FAF3] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F2A1F]">
+                                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F6FAF3] px-2.5 py-0.5 text-[13px] font-semibold text-[#1F2A1F]">
                                   {slot.time_window}
                                 </span>
                               )}
                               {slot.category && (
-                                <span className="rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[12px] font-bold text-[#145219]">
+                                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[12px] font-bold text-[#145219]">
                                   {slot.category}
                                 </span>
                               )}
@@ -740,14 +740,14 @@ function CustomPlanInner() {
           <div className="sticky top-24 space-y-6">
             {/* Live Parameters Customizer */}
             <div className="rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-[#2F6B2F]" />
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#2F6B2F]" />
                   <h2 className="text-[14px] font-extrabold uppercase tracking-[0.06em] text-[#1F2A1F]">
                     Tune Your {liveItem.name} Plan
                   </h2>
                 </div>
-                <span className="rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[13px] font-bold text-[#2F6B2F]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[13px] font-bold text-[#2F6B2F]">
                   Live Math
                 </span>
               </div>

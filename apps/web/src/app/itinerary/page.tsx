@@ -537,11 +537,11 @@ function ItineraryInner() {
                   <div className="relative flex flex-wrap items-center justify-between gap-2">
                     <span className="absolute -left-[22px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#2F6B2F] bg-white shadow-sm sm:-left-[30px]" />
                     <div className="inline-flex flex-wrap items-center gap-2.5 rounded-full bg-[#263126] px-5 py-2 text-white shadow-sm">
-                      <span className="text-[14px] font-bold text-[#FFCB3D]">
+                      <span className="shrink-0 whitespace-nowrap text-[14px] font-bold text-[#FFCB3D]">
                         Day {day.day_number}:
                       </span>
                       <span className="text-[15px] font-bold">{day.title}</span>
-                      <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#D5E6CF]">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#D5E6CF]">
                         {stopsCount} {stopsCount === 1 ? 'Step' : 'Steps'}
                       </span>
                     </div>
