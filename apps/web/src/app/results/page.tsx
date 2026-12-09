@@ -26,6 +26,8 @@ import { useAuth } from '@/context/AuthContext';
 import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
+import { useSiteCms } from '@/lib/cms';
+import { useCatalogMeta } from '@/lib/catalog';
 
 const MONTH_NAMES = [
   '',
@@ -42,17 +44,6 @@ const VIBE_OPTIONS = [
   { id: 'waterfall trek adventure', label: 'Waterfalls' },
   { id: 'haor river boat lake', label: 'River & Haor' },
   { id: 'food local cuisine biryani seafood', label: 'Local Food' },
-];
-
-const CITIES = [
-  'Dhaka',
-  'Chattogram',
-  'Sylhet',
-  'Rajshahi',
-  'Khulna',
-  'Barishal',
-  'Rangpur',
-  'Mymensingh',
 ];
 
 const CURATOR_SNIPPETS = [
@@ -75,8 +66,47 @@ function ResultsInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const cms = useSiteCms();
+  const { meta: catalogMeta } = useCatalogMeta();
   const discoverAll = searchParams.get('discover') === 'all';
   const searchKey = searchParams.toString();
+
+  const vibeOptions = useMemo(() => {
+    const seen = new Set(VIBE_OPTIONS.map((v) => v.label.toLowerCase()));
+    const extras = catalogMeta.tags
+      .filter((tag) => {
+        const clean = tag.toLowerCase().replace(/-/g, ' ');
+        return (
+          clean &&
+          clean !== 'winter optimal' &&
+          clean !== 'budget friendly' &&
+          !Array.from(seen).some((s) => s.includes(clean) || clean.includes(s))
+        );
+      })
+      .slice(0, 6)
+      .map((tag) => ({
+        id: tag.replace(/-/g, ' '),
+        label: tag.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
+      }));
+    return [...VIBE_OPTIONS, ...extras];
+  }, [catalogMeta.tags]);
+
+  const popularSuggestions = useMemo(() => {
+    if (cms.featured_destinations?.length) {
+      const known = new Map(POPULAR_SUGGESTIONS.map((p) => [p.name.toLowerCase(), p]));
+      return cms.featured_destinations.map((name) => {
+        const match = known.get(name.toLowerCase());
+        return (
+          match ?? {
+            name,
+            tag: 'Featured',
+            query: `${name} trip`,
+          }
+        );
+      });
+    }
+    return POPULAR_SUGGESTIONS;
+  }, [cms.featured_destinations]);
 
   const rawWishes = searchParams.get('wishes')?.trim() || '';
 
@@ -799,7 +829,7 @@ function ResultsInner() {
               1. Pick Travel Vibes &amp; Experiences
             </span>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {VIBE_OPTIONS.map((vibe) => {
+              {vibeOptions.map((vibe) => {
                 const active = selectedVibes.includes(vibe.id);
                 return (
                   <button
@@ -902,7 +932,7 @@ function ResultsInner() {
                 onChange={(e) => setCustomCity(e.target.value)}
                 className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
               >
-                {CITIES.map((c) => (
+                {catalogMeta.starting_cities.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -1249,10 +1279,10 @@ function ResultsInner() {
                   </span>
                 </div>
                 <div className="flex max-w-xl flex-wrap items-center justify-center gap-2">
-                  {POPULAR_SUGGESTIONS.map((spot) => (
+                  {popularSuggestions.map((spot) => (
                     <Link
                       key={spot.name}
-                      href={`/results?wishes=${encodeURIComponent(spot.query)}&budget=18000&travelers=2&days=3&travel_month=12&starting_city=Dhaka`}
+                      href={`/results?wishes=${encodeURIComponent(spot.query)}&budget=18000&travelers=2&days=3&travel_month=12&starting_city=${encodeURIComponent(effectiveQuery.starting_city || 'Dhaka')}`}
                       className="group inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D5E6CF] bg-[#F0FDEC] px-4 text-[14px] font-semibold text-[#145219] transition hover:bg-[#145219] hover:text-white"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-[#775A00] group-hover:text-[#FFCB3D]" />

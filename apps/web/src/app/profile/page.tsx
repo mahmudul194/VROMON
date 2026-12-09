@@ -42,28 +42,8 @@ import {
 } from 'lucide-react';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { apiFetch } from '@/lib/api';
+import { useCatalogMeta } from '@/lib/catalog';
 import { useAuth } from '@/context/AuthContext';
-
-const CITIES = [
-  'Dhaka',
-  'Chattogram',
-  'Sylhet',
-  'Rajshahi',
-  'Khulna',
-  'Barishal',
-  'Rangpur',
-  'Mymensingh',
-];
-
-const INTERESTS = [
-  'Hill & Clouds',
-  'Waterfalls',
-  'Tea Gardens',
-  'Coastal Seafood',
-  'Historical Mosques',
-  'Forest Treks',
-  'River Cruising',
-];
 
 const CURRENCIES = [
   { code: 'BDT', label: 'BDT (৳) - Bangladeshi Taka' },
@@ -223,6 +203,15 @@ function resizeAvatar(file: File): Promise<string> {
 export default function ProfilePage() {
   const router = useRouter();
   const { user, loading, refreshUser, openLogoutModal, logout } = useAuth();
+  const { meta: catalogMeta } = useCatalogMeta();
+  const interestOptions = useMemo(() => {
+    const normalized = catalogMeta.tags
+      .filter((tag) => tag.toLowerCase() !== 'winter-optimal')
+      .map((tag) =>
+        tag.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
+      );
+    return Array.from(new Set([...normalized, ...(user?.interests || [])]));
+  }, [catalogMeta.tags, user?.interests]);
 
   const initial: FormState | null = useMemo(() => {
     if (!user) return null;
@@ -1030,7 +1019,7 @@ export default function ProfilePage() {
                     onChange={(e) => patch('city', e.target.value)}
                     className="w-full cursor-pointer appearance-none rounded-2xl bg-[#F6FAF3] py-4 pl-12 pr-12 text-[16px] text-[#1F2A1F] focus:outline-none focus:ring-2 focus:ring-[#2F6B2F]"
                   >
-                    {CITIES.map((c) => (
+                    {catalogMeta.starting_cities.map((c) => (
                       <option key={c} value={c}>
                         {c}, Bangladesh
                       </option>
@@ -1077,7 +1066,7 @@ export default function ProfilePage() {
                   <span className="text-[14px] font-semibold text-[#2F6B2F]">{form.interests.length} Selected</span>
                 </div>
                 <div className="flex flex-wrap gap-2.5">
-                  {INTERESTS.map((item) => {
+                  {interestOptions.map((item) => {
                     const on = form.interests.includes(item);
                     return (
                       <button

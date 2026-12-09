@@ -524,9 +524,11 @@ function ItineraryInner() {
               Complete Trip Playbook ({city} to {itinerary.destination_name})
             </div>
             <p className="text-[15px] leading-relaxed text-[#1F2A1F]">
-              {logistics
-                ? `Depart ${city} via ${logistics.transport_mode} (~${logistics.transit_hours}h one-way at ৳${logistics.one_way_fare}/person), stay ${breakdown?.nights ?? Math.max(0, days - 1)} night(s) in ${breakdown?.rooms_needed ?? Math.ceil(travelers / 2)} room(s), and explore across ${usableHours} daylight hours without rushing.`
-                : `Scheduled step-by-step across ${days} day${days > 1 ? 's' : ''} with transit, hotel check-in, meals, and sightseeing balanced inside your ৳${budget.toLocaleString()} ceiling.`}
+              {itinerary.route_summary
+                ? itinerary.route_summary
+                : logistics
+                  ? `Depart ${city} via ${logistics.transport_mode} (~${logistics.transit_hours}h one-way at ৳${logistics.one_way_fare}/person), stay ${breakdown?.nights ?? Math.max(0, days - 1)} night(s) in ${breakdown?.rooms_needed ?? Math.ceil(travelers / 2)} room(s), and explore across ${usableHours} daylight hours without rushing.`
+                  : `Scheduled step-by-step across ${days} day${days > 1 ? 's' : ''} with transit, hotel check-in, meals, and sightseeing balanced inside your ৳${budget.toLocaleString()} ceiling.`}
             </p>
           </div>
 

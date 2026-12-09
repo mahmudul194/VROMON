@@ -24,6 +24,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { useCatalogMeta } from '@/lib/catalog';
 import { useSiteCms } from '@/lib/cms';
 import { useAuth } from '@/context/AuthContext';
 import { Reveal } from '@/components/MotionPrimitives';
@@ -93,6 +94,7 @@ export default function HomePage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const cms = useSiteCms();
+  const { meta: catalogMeta } = useCatalogMeta();
   const [wishes, setWishes] = useState('');
   const [ctaWishes, setCtaWishes] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -315,7 +317,7 @@ export default function HomePage() {
                   onChange={(e) => setStartingCity(e.target.value)}
                   className="h-10 w-full rounded-full bg-[#F6FAF3] border border-[#D5E6CF] px-3 text-[14px] font-semibold text-[#1F2A1F]"
                 >
-                  {['Dhaka', 'Chattogram', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal'].map((c) => (
+                  {catalogMeta.starting_cities.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>

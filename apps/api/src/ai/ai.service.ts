@@ -21,21 +21,20 @@ const BatchReasonsSchema = z.object({
 });
 
 const ItineraryOutputSchema = z.object({
+  route_summary: z.string().optional(),
   days: z.array(
     z.object({
-      day_number: z.number().int(),
+      day_number: z.coerce.number().int(),
       title: z.string(),
       slots: z.array(
         z.object({
-          time_of_day: z.enum(['Morning', 'Afternoon', 'Evening']),
+          time_of_day: z.string(),
           time_window: z.string().optional(),
-          category: z
-            .enum(['Transit', 'Stay', 'Sightseeing', 'Dining', 'Departure'])
-            .optional(),
+          category: z.string().optional(),
           activity_name: z.string(),
           description: z.string(),
           practical_tip: z.string().optional(),
-          hours: z.number(),
+          hours: z.coerce.number().optional().default(2),
         }),
       ),
     }),
@@ -58,6 +57,8 @@ export class AiService {
       new Set([
         primaryModel,
         'gemini-3.5-flash-lite',
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
         'gemini-3-flash-preview',
         'gemini-3.8-flash',
       ]),
@@ -806,6 +807,7 @@ REQUIREMENTS SO A FIRST-TIME TRAVELER KNOWS EVERY DETAIL:
    - "practical_tip": 1 concrete tip using the verified local commute / pricing details (never invent fake hotel or restaurant brands).
 4. No emojis. Return ONLY valid JSON matching:
 {
+  "route_summary": string,
   "days": [
     {
       "day_number": number,
@@ -825,27 +827,56 @@ REQUIREMENTS SO A FIRST-TIME TRAVELER KNOWS EVERY DETAIL:
   ]
 }`;
 
-    const fastPlan = await this.generateFastJson(prompt, ItineraryOutputSchema, 10500, 0.2);
+    const normalizeTimeOfDay = (raw?: string): 'Morning' | 'Afternoon' | 'Evening' => {
+      const s = (raw || '').toLowerCase();
+      if (s.includes('evening') || s.includes('night')) return 'Evening';
+      if (s.includes('afternoon') || s.includes('noon')) return 'Afternoon';
+      return 'Morning';
+    };
+
+    const normalizeCategory = (
+      raw?: string,
+    ): 'Transit' | 'Stay' | 'Sightseeing' | 'Dining' | 'Departure' => {
+      const s = (raw || '').toLowerCase();
+      if (s.includes('depart') || s.includes('return')) return 'Departure';
+      if (s.includes('transit') || s.includes('travel') || s.includes('arrival')) return 'Transit';
+      if (s.includes('stay') || s.includes('hotel') || s.includes('check')) return 'Stay';
+      if (s.includes('din') || s.includes('food') || s.includes('lunch') || s.includes('meal')) {
+        return 'Dining';
+      }
+      return 'Sightseeing';
+    };
+
+    const fastPlan = await this.generateFastJson(prompt, ItineraryOutputSchema, 15000, 0.2);
     if (fastPlan && Array.isArray(fastPlan.days) && fastPlan.days.length > 0) {
       return {
+        ...(fastPlan.route_summary ? { route_summary: fastPlan.route_summary.trim() } : {}),
         days: fastPlan.days.map((day) => ({
           day_number: day.day_number,
           title: day.title,
-          slots: (day.slots || []).map((slot) => ({
-            ...slot,
-            time_window:
-              slot.time_window ||
-              (slot.time_of_day === 'Morning'
-                ? '08:30 AM – 12:00 PM'
-                : slot.time_of_day === 'Afternoon'
-                  ? '01:30 PM – 05:00 PM'
-                  : '06:00 PM – 09:00 PM'),
-            category: slot.category || 'Sightseeing',
-            practical_tip:
-              slot.practical_tip ||
-              params.localTransportNote ||
-              `Allow ~${slot.hours}h including local auto/CNG transfer inside ${params.destinationName}.`,
-          })),
+          slots: (day.slots || []).map((slot) => {
+            const tod = normalizeTimeOfDay(slot.time_of_day);
+            const cat = normalizeCategory(slot.category || slot.activity_name);
+            const hrs = Number.isFinite(slot.hours) && slot.hours > 0 ? slot.hours : 2;
+            return {
+              time_of_day: tod,
+              time_window:
+                slot.time_window ||
+                (tod === 'Morning'
+                  ? '08:30 AM – 12:00 PM'
+                  : tod === 'Afternoon'
+                    ? '01:30 PM – 05:00 PM'
+                    : '06:00 PM – 09:00 PM'),
+              category: cat,
+              activity_name: slot.activity_name,
+              description: slot.description,
+              practical_tip:
+                slot.practical_tip ||
+                params.localTransportNote ||
+                `Allow ~${hrs}h including local auto/CNG transfer inside ${params.destinationName}.`,
+              hours: hrs,
+            };
+          }),
         })),
       };
     }

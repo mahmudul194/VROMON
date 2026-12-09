@@ -334,7 +334,7 @@ export class RecommendationsService {
       batchReasonsMap = await this.aiService.generateGroundedReasonsBatch(
         input.wishes,
         intent,
-        candidateParams.slice(0, 4),
+        candidateParams,
       );
     }
 

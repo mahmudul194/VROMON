@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { recalculateForBudgetSlider, RecommendationItem } from '@vromon/shared';
 import { apiFetch } from '@/lib/api';
+import { useCatalogMeta } from '@/lib/catalog';
 import { useAuth } from '@/context/AuthContext';
 import { CostChart } from '@/components/CostChart';
 import { DestinationMap } from '@/components/DestinationMap';
@@ -40,17 +41,6 @@ const MONTH_NAMES = [
   '',
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-const CITIES = [
-  'Dhaka',
-  'Chattogram',
-  'Sylhet',
-  'Rajshahi',
-  'Khulna',
-  'Barishal',
-  'Rangpur',
-  'Mymensingh',
 ];
 
 interface CachedCustomPlan {
@@ -93,6 +83,7 @@ function CustomPlanInner() {
   );
 
   const [loading, setLoading] = useState(true);
+  const { meta: catalogMeta } = useCatalogMeta();
   const [error, setError] = useState('');
   const [baseTarget, setBaseTarget] = useState<RecommendationItem | null>(null);
   const [effectiveQuery, setEffectiveQuery] = useState<any>(initialQuery);
@@ -1007,7 +998,7 @@ function CustomPlanInner() {
                     onChange={(e) => setCtrlCity(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#D5E6CF] bg-[#F6FAF3] px-2.5 text-[13px] font-bold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
                   >
-                    {CITIES.map((c) => (
+                    {catalogMeta.starting_cities.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>

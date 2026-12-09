@@ -27,6 +27,7 @@ import {
 } from '@vromon/shared';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { adminApiFetch } from '@/lib/api';
+import { useCatalogMeta } from '@/lib/catalog';
 import { setCachedCms } from '@/lib/cms';
 import { type AdminDestination, errorMessage, formatDateTime } from '../admin-utils';
 import {
@@ -57,18 +58,8 @@ const CMS_SECTIONS: { id: CmsSectionTab; label: string; icon: typeof Megaphone }
   { id: 'footer', label: 'Footer & Brand', icon: Globe },
 ];
 
-const CITIES = [
-  'Dhaka',
-  'Chattogram',
-  'Sylhet',
-  'Rajshahi',
-  'Khulna',
-  'Barishal',
-  'Rangpur',
-  'Mymensingh',
-];
-
 export default function CmsPanel() {
+  const { meta: catalogMeta } = useCatalogMeta();
   const [subTab, setSubTab] = useState<CmsSectionTab>('announcement');
   const [content, setContent] = useState<CmsContent>(DEFAULT_CMS_CONTENT);
   const [savedSnapshot, setSavedSnapshot] = useState<CmsContent>(DEFAULT_CMS_CONTENT);
@@ -838,7 +829,7 @@ export default function CmsPanel() {
                       }}
                       className={inputClass}
                     >
-                      {CITIES.map((c) => (
+                      {catalogMeta.starting_cities.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
