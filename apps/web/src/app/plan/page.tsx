@@ -45,7 +45,7 @@ interface SearchPreset {
 const PRESET_SCENARIOS: SearchPreset[] = [
   {
     title: 'Khulna Food & Heritage',
-    subtitle: '2 travelers • 2 days • ৳10,000',
+    subtitle: '2 travelers • ৳10,000',
     wishes:
       'hey i want to go to khulna what are the places to see around, what kind of food i can explore there, i have 10k budget will it be suffecient and we are 2 people where can we stay what are the hotel price rates',
     budget: 10000,
@@ -56,7 +56,7 @@ const PRESET_SCENARIOS: SearchPreset[] = [
   },
   {
     title: 'Winter Tea Trails in Sylhet',
-    subtitle: '2 travelers • 3 days • ৳15,000',
+    subtitle: '2 travelers • ৳15,000',
     wishes: 'quiet hill place with tea gardens, good in winter, under 15000 taka for two people',
     budget: 15000,
     travelers: 2,
@@ -66,7 +66,7 @@ const PRESET_SCENARIOS: SearchPreset[] = [
   },
   {
     title: "Family Trip to Cox's Bazar",
-    subtitle: '4 travelers • 3 days • ৳35,000',
+    subtitle: '4 travelers • ৳35,000',
     wishes: "planning a family tour with my wife and 2 kids in cox's bazar under 35k taka",
     budget: 35000,
     travelers: 4,
@@ -87,7 +87,6 @@ export default function PlanPage() {
   const [startingCity, setStartingCity] = useState('Dhaka');
 
   const [recentSearches, setRecentSearches] = useState<SearchPreset[]>([]);
-  const [presetApplied, setPresetApplied] = useState(false);
   const [showDaysModal, setShowDaysModal] = useState(false);
   const [modalDays, setModalDays] = useState(3);
   const [mounted, setMounted] = useState(false);
@@ -150,7 +149,6 @@ export default function PlanPage() {
     setDays(p.days);
     setTravelMonth(p.month);
     setStartingCity(p.city);
-    setPresetApplied(true);
   };
 
   const hasExplicitDuration = (text: string) =>
@@ -198,7 +196,7 @@ export default function PlanPage() {
   const handlePlan = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = wishes.trim();
-    if (trimmed && !presetApplied && !hasExplicitDuration(trimmed)) {
+    if (!hasExplicitDuration(trimmed)) {
       setModalDays(days || 3);
       setShowDaysModal(true);
       return;
@@ -238,10 +236,7 @@ export default function PlanPage() {
               <textarea
                 rows={4}
                 value={wishes}
-                onChange={(e) => {
-                  setWishes(e.target.value);
-                  setPresetApplied(false);
-                }}
+                onChange={(e) => setWishes(e.target.value)}
                 placeholder="Describe your trip — e.g. 'Plan a tour in Cumilla for me, my wife, and 2 kids with 10k budget' or 'Quiet hill place in December under 15k'..."
                 className="w-full resize-none bg-transparent text-[16px] font-normal leading-relaxed text-[#1F2A1F] placeholder-[#557945]/75 focus:outline-none"
               />
