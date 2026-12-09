@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Bell,
   BadgeCheck,
@@ -17,6 +19,8 @@ import {
   ChevronDown,
   Compass,
   Contact,
+  Eye,
+  EyeOff,
   KeyRound,
   Laptop,
   LayoutDashboard,
@@ -250,6 +254,10 @@ export default function ProfilePage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwStep, setPwStep] = useState<'idle' | 'current' | 'new' | 'confirm' | 'done'>('idle');
+  const [showCurrPw, setShowCurrPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfPw, setShowConfPw] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
   const [pwMessage, setPwMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [sessionMessage, setSessionMessage] = useState('');
@@ -362,11 +370,47 @@ export default function ProfilePage() {
     }
   };
 
+  const resetPwWizard = (nextStep: 'idle' | 'current' = 'idle') => {
+    setPwStep(nextStep);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowCurrPw(false);
+    setShowNewPw(false);
+    setShowConfPw(false);
+    setPwMessage(null);
+  };
+
+  const handlePasswordStepOne = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMessage(null);
+    if (!currentPassword) {
+      setPwMessage({ ok: false, text: 'Please enter your current password to continue.' });
+      return;
+    }
+    setPwStep('new');
+  };
+
+  const handlePasswordStepTwo = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMessage(null);
+    if (newPassword.length < 6) {
+      setPwMessage({ ok: false, text: 'New password must be at least 6 characters.' });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setPwMessage({ ok: false, text: 'New password must be different from your current password.' });
+      return;
+    }
+    setPwStep('confirm');
+  };
+
   const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwMessage(null);
     if (newPassword.length < 6) {
       setPwMessage({ ok: false, text: 'New password must be at least 6 characters.' });
+      setPwStep('new');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -384,8 +428,13 @@ export default function ProfilePage() {
       setNewPassword('');
       setConfirmPassword('');
       setPwMessage({ ok: true, text: res.message });
+      setPwStep('done');
     } catch (err: any) {
-      setPwMessage({ ok: false, text: err?.message || 'Could not update your password.' });
+      const msg = err?.message || 'Could not update your password.';
+      setPwMessage({ ok: false, text: msg });
+      if (/current password is incorrect/i.test(msg)) {
+        setPwStep('current');
+      }
     } finally {
       setPwBusy(false);
     }
@@ -422,6 +471,7 @@ export default function ProfilePage() {
   };
 
   const selectTab = (tab: TabId) => {
+    if (tab !== 'security') setPwStep('idle');
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -1140,156 +1190,412 @@ export default function ProfilePage() {
           {/* OPTION 3: Security & Access */}
           {activeTab === 'security' && (
           <section className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-7 shadow-soft md:p-9">
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck className="h-6 w-6 text-[#2F6B2F]" />
-              <h2 className="text-[24px] font-semibold text-[#1F2A1F]">Security &amp; Access</h2>
-            </div>
-            <p className="mt-1 text-[16px] text-[#41493E]">
-              Manage your credentials, authentication methods, and active browser sessions.
-            </p>
-
-            <form onSubmit={handlePasswordUpdate} className="mt-8 flex flex-col gap-6">
-              <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#1F2A1F]">
-                <KeyRound className="h-5 w-5 text-[#9A6B00]" />
-                Update Password
-              </h3>
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                {[
-                  {
-                    id: 'curr-pass',
-                    label: 'Current Password',
-                    value: currentPassword,
-                    set: setCurrentPassword,
-                    ph: 'Enter current password',
-                    auto: 'current-password',
-                  },
-                  {
-                    id: 'new-pass',
-                    label: 'New Password',
-                    value: newPassword,
-                    set: setNewPassword,
-                    ph: 'Enter new password',
-                    auto: 'new-password',
-                  },
-                  {
-                    id: 'confirm-pass',
-                    label: 'Confirm Password',
-                    value: confirmPassword,
-                    set: setConfirmPassword,
-                    ph: 'Repeat new password',
-                    auto: 'new-password',
-                  },
-                ].map((f) => (
-                  <div key={f.id} className="flex flex-col gap-2">
-                    <label htmlFor={f.id} className="text-[15px] font-semibold text-[#1F2A1F]">
-                      {f.label}
-                    </label>
-                    <input
-                      id={f.id}
-                      type="password"
-                      autoComplete={f.auto}
-                      value={f.value}
-                      onChange={(e) => f.set(e.target.value)}
-                      placeholder={f.ph}
-                      className="w-full rounded-2xl bg-[#F6FAF3] px-5 py-4 text-[16px] text-[#1F2A1F] placeholder:text-[#557945]/60 focus:outline-none focus:ring-2 focus:ring-[#2F6B2F]"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#F6FAF3] p-4 sm:flex-row sm:items-center">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex gap-1">
-                    {[0, 1, 2, 3].map((i) => (
-                      <span
-                        key={i}
-                        className={`h-2 w-6 rounded-full ${
-                          newPassword && i < strength.score
-                            ? 'bg-[#2F6B2F]'
-                            : i === strength.score && newPassword
-                              ? 'bg-[#FFCB3D]'
-                              : 'bg-[#D5E6CF]'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-[15px] font-semibold text-[#2F6B2F]">
-                    {newPassword ? `${strength.label} strength` : 'Choose a strong password'}
-                  </span>
-                  <span className="text-[14px] text-[#557945]">8+ chars, numbers, symbols</span>
+            {pwStep === 'idle' ? (
+              <>
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-6 w-6 text-[#2F6B2F]" />
+                  <h2 className="text-[24px] font-semibold text-[#1F2A1F]">Security &amp; Access</h2>
                 </div>
-                <button
-                  type="submit"
-                  disabled={pwBusy || !currentPassword || !newPassword}
-                  className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#2F6B2F] px-6 py-3 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#145219] disabled:opacity-55 sm:self-auto"
-                >
-                  {pwBusy && <VromonCompassLoader size="inline" tone="light" />}
-                  Update password
-                </button>
-              </div>
-              {pwMessage && (
-                <p
-                  className={`flex items-center gap-2 text-[15px] font-semibold ${
-                    pwMessage.ok ? 'text-[#2F6B2F]' : 'text-[#BA1A1A]'
-                  }`}
-                >
-                  {pwMessage.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-                  {pwMessage.text}
+                <p className="mt-1 text-[16px] text-[#41493E]">
+                  Manage your credentials, authentication methods, and active browser sessions.
                 </p>
-              )}
-            </form>
 
-            <div className="mt-10 flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#1F2A1F]">
-                  <Monitor className="h-5 w-5 text-[#2F6B2F]" />
-                  Active Authenticated Sessions
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleLogoutOthers}
-                  className="text-[15px] font-semibold text-[#BA1A1A] hover:underline"
-                >
-                  Log out all other devices
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between rounded-2xl bg-[#F6FAF3] p-4">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#2F6B2F] shadow-sm">
-                    <SessionIcon className="h-6 w-6" />
+                {/* Clean Password Trigger Card */}
+                <div className="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-5 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#9A6B00] shadow-sm">
+                      <KeyRound className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-[16px] font-bold text-[#1F2A1F]">Password &amp; Credentials</h3>
+                      <p className="mt-0.5 text-[14px] text-[#41493E]">
+                        Want to change the password? Verify your current passphrase in a quick guided flow.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-col">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[16px] font-semibold text-[#1F2A1F]">{session.device}</span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F0E0] px-2.5 py-0.5 text-[13px] font-semibold text-[#145219]">
-                        <span className="h-2 w-2 rounded-full bg-[#2F6B2F]" />
-                        Current Session
+                  <button
+                    type="button"
+                    onClick={() => resetPwWizard('current')}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#2F6B2F] px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#145219]"
+                  >
+                    <span>Click here to change</span>
+                    <ArrowRight className="h-4 w-4 text-[#FFCB3D]" />
+                  </button>
+                </div>
+
+                <div className="mt-8 flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#1F2A1F]">
+                      <Monitor className="h-5 w-5 text-[#2F6B2F]" />
+                      Active Authenticated Sessions
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleLogoutOthers}
+                      className="text-[15px] font-semibold text-[#BA1A1A] hover:underline"
+                    >
+                      Log out all other devices
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-2xl bg-[#F6FAF3] p-4">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#2F6B2F] shadow-sm">
+                        <SessionIcon className="h-6 w-6" />
+                      </div>
+                      <div className="flex flex-col">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[16px] font-semibold text-[#1F2A1F]">{session.device}</span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F0E0] px-2.5 py-0.5 text-[13px] font-semibold text-[#145219]">
+                            <span className="h-2 w-2 rounded-full bg-[#2F6B2F]" />
+                            Current Session
+                          </span>
+                        </div>
+                        <span className="text-[14px] text-[#557945]">This browser &bull; signed in with {user.email}</span>
+                      </div>
+                    </div>
+                    <span className="px-4 text-[15px] font-semibold text-[#2F6B2F]">Active now</span>
+                  </div>
+
+                  {sessionMessage && (
+                    <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2F6B2F]">
+                      <CheckCircle2 className="h-4 w-4" />
+                      {sessionMessage}
+                    </p>
+                  )}
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={openLogoutModal}
+                      className="rounded-full bg-[#E5F0E0] px-5 py-2.5 text-[15px] font-semibold text-[#1F2A1F] transition hover:bg-[#D5E6CF]"
+                    >
+                      Log out of this device
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              /* Dedicated Step-by-Step Password Change View */
+              <div key={pwStep} className="vromon-modal-in mx-auto max-w-xl py-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => resetPwWizard('idle')}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#F6FAF3] px-3.5 py-1.5 text-[13px] font-bold text-[#1F2A1F] transition hover:bg-[#EAF7E6]"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Back to Security</span>
+                  </button>
+
+                  {pwStep !== 'done' && (
+                    <div className="flex items-center gap-2">
+                      {(
+                        [
+                          { id: 'current', num: 1, label: 'Current' },
+                          { id: 'new', num: 2, label: 'New' },
+                          { id: 'confirm', num: 3, label: 'Confirm' },
+                        ] as const
+                      ).map((s, idx) => {
+                        const order = { current: 1, new: 2, confirm: 3 }[pwStep];
+                        const isActive = order === s.num;
+                        const isComplete = order > s.num;
+                        return (
+                          <div key={s.id} className="flex items-center gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold ${
+                                isActive
+                                  ? 'bg-[#2F6B2F] text-white'
+                                  : isComplete
+                                    ? 'bg-[#EAF7E6] text-[#145219]'
+                                    : 'bg-[#F6FAF3] text-[#557945]'
+                              }`}
+                            >
+                              {isComplete ? <Check className="h-3 w-3" /> : <span>{s.num}.</span>}
+                              <span>{s.label}</span>
+                            </span>
+                            {idx < 2 && <span className="h-px w-3 bg-[#D5E6CF]" />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 1: Enter Current Password */}
+                {pwStep === 'current' && (
+                  <form onSubmit={handlePasswordStepOne} className="mt-7 space-y-5">
+                    <div>
+                      <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                        Step 1 of 3
+                      </span>
+                      <h2 className="mt-1 text-[24px] font-bold text-[#1F2A1F]">
+                        Verify your current password
+                      </h2>
+                      <p className="mt-1 text-[15px] text-[#41493E]">
+                        Enter your existing password first so we can verify it&apos;s really you.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="wizard-curr-pass" className="text-[14px] font-semibold text-[#1F2A1F]">
+                        Current Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="wizard-curr-pass"
+                          type={showCurrPw ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          autoFocus
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Enter current password"
+                          className="w-full rounded-2xl bg-[#F6FAF3] py-4 pl-5 pr-12 text-[16px] text-[#1F2A1F] placeholder:text-[#557945]/60 focus:outline-none focus:ring-2 focus:ring-[#2F6B2F]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowCurrPw((v) => !v)}
+                          aria-label={showCurrPw ? 'Hide password' : 'Show password'}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#557945] hover:text-[#1F2A1F]"
+                        >
+                          {showCurrPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
+                      <div className="flex justify-end">
+                        <Link
+                          href="/forgot-password"
+                          className="text-[13px] font-semibold text-[#2F6B2F] hover:underline"
+                        >
+                          Signed in with Google or forgot password?
+                        </Link>
+                      </div>
+                    </div>
+
+                    {pwMessage && (
+                      <p className="flex items-center gap-2 text-[14px] font-semibold text-[#BA1A1A]">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        {pwMessage.text}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => resetPwWizard('idle')}
+                        className="rounded-full border border-[#D5E6CF] px-5 py-2.5 text-[14px] font-semibold text-[#41493E] hover:bg-[#F6FAF3]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!currentPassword}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#2F6B2F] px-6 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#145219] disabled:opacity-55"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight className="h-4 w-4 text-[#FFCB3D]" />
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Step 2: Create New Password */}
+                {pwStep === 'new' && (
+                  <form onSubmit={handlePasswordStepTwo} className="mt-7 space-y-5">
+                    <div>
+                      <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                        Step 2 of 3
+                      </span>
+                      <h2 className="mt-1 text-[24px] font-bold text-[#1F2A1F]">
+                        Create a strong new password
+                      </h2>
+                      <p className="mt-1 text-[15px] text-[#41493E]">
+                        Choose a unique passphrase with at least 6 characters (8+ with numbers &amp; symbols recommended).
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="wizard-new-pass" className="text-[14px] font-semibold text-[#1F2A1F]">
+                        New Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="wizard-new-pass"
+                          type={showNewPw ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          autoFocus
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Enter new password"
+                          className="w-full rounded-2xl bg-[#F6FAF3] py-4 pl-5 pr-12 text-[16px] text-[#1F2A1F] placeholder:text-[#557945]/60 focus:outline-none focus:ring-2 focus:ring-[#2F6B2F]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPw((v) => !v)}
+                          aria-label={showNewPw ? 'Hide password' : 'Show password'}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#557945] hover:text-[#1F2A1F]"
+                        >
+                          {showNewPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 rounded-2xl bg-[#F6FAF3] p-4">
+                      <div className="flex gap-1">
+                        {[0, 1, 2, 3].map((i) => (
+                          <span
+                            key={i}
+                            className={`h-2 w-7 rounded-full ${
+                              newPassword && i < strength.score
+                                ? 'bg-[#2F6B2F]'
+                                : i === strength.score && newPassword
+                                  ? 'bg-[#FFCB3D]'
+                                  : 'bg-[#D5E6CF]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[14px] font-semibold text-[#2F6B2F]">
+                        {newPassword ? `${strength.label} strength` : 'Choose a strong password'}
                       </span>
                     </div>
-                    <span className="text-[14px] text-[#557945]">This browser &bull; signed in with {user.email}</span>
+
+                    {pwMessage && (
+                      <p className="flex items-center gap-2 text-[14px] font-semibold text-[#BA1A1A]">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        {pwMessage.text}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPwMessage(null);
+                          setPwStep('current');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E6CF] px-5 py-2.5 text-[14px] font-semibold text-[#41493E] hover:bg-[#F6FAF3]"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!newPassword}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#2F6B2F] px-6 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#145219] disabled:opacity-55"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight className="h-4 w-4 text-[#FFCB3D]" />
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Step 3: Confirm & Submit */}
+                {pwStep === 'confirm' && (
+                  <form onSubmit={handlePasswordUpdate} className="mt-7 space-y-5">
+                    <div>
+                      <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                        Step 3 of 3
+                      </span>
+                      <h2 className="mt-1 text-[24px] font-bold text-[#1F2A1F]">
+                        Confirm &amp; update password
+                      </h2>
+                      <p className="mt-1 text-[15px] text-[#41493E]">
+                        Re-enter your new password once more to save changes and sign out all other devices.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="wizard-confirm-pass" className="text-[14px] font-semibold text-[#1F2A1F]">
+                        Confirm New Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="wizard-confirm-pass"
+                          type={showConfPw ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          autoFocus
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Repeat new password"
+                          className="w-full rounded-2xl bg-[#F6FAF3] py-4 pl-5 pr-12 text-[16px] text-[#1F2A1F] placeholder:text-[#557945]/60 focus:outline-none focus:ring-2 focus:ring-[#2F6B2F]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfPw((v) => !v)}
+                          aria-label={showConfPw ? 'Hide password' : 'Show password'}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#557945] hover:text-[#1F2A1F]"
+                        >
+                          {showConfPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
+                      {confirmPassword && (
+                        <p
+                          className={`text-[13px] font-semibold ${
+                            confirmPassword === newPassword ? 'text-[#2F6B2F]' : 'text-[#9A6B00]'
+                          }`}
+                        >
+                          {confirmPassword === newPassword ? 'Passwords match' : 'Passwords do not match yet'}
+                        </p>
+                      )}
+                    </div>
+
+                    {pwMessage && (
+                      <p
+                        className={`flex items-center gap-2 text-[14px] font-semibold ${
+                          pwMessage.ok ? 'text-[#2F6B2F]' : 'text-[#BA1A1A]'
+                        }`}
+                      >
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        {pwMessage.text}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPwMessage(null);
+                          setPwStep('new');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E6CF] px-5 py-2.5 text-[14px] font-semibold text-[#41493E] hover:bg-[#F6FAF3]"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={pwBusy || !confirmPassword}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#2F6B2F] px-6 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#145219] disabled:opacity-55"
+                      >
+                        {pwBusy && <VromonCompassLoader size="inline" tone="light" />}
+                        <span>Update password</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Step 4: Success Confirmation */}
+                {pwStep === 'done' && (
+                  <div className="mt-8 rounded-2xl bg-[#F6FAF3] p-6 text-center sm:p-8">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF7E6] text-[#2F6B2F]">
+                      <CheckCircle2 className="h-8 w-8" />
+                    </div>
+                    <h2 className="mt-4 text-[22px] font-bold text-[#1F2A1F]">Password updated!</h2>
+                    <p className="mt-2 text-[15px] text-[#41493E]">
+                      {pwMessage?.text || 'Your password has been changed and all other devices have been signed out.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => resetPwWizard('idle')}
+                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#2F6B2F] px-6 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#145219]"
+                    >
+                      <span>Return to Security &amp; Access</span>
+                    </button>
                   </div>
-                </div>
-                <span className="px-4 text-[15px] font-semibold text-[#2F6B2F]">Active now</span>
+                )}
               </div>
-
-              {sessionMessage && (
-                <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2F6B2F]">
-                  <CheckCircle2 className="h-4 w-4" />
-                  {sessionMessage}
-                </p>
-              )}
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={openLogoutModal}
-                  className="rounded-full bg-[#E5F0E0] px-5 py-2.5 text-[15px] font-semibold text-[#1F2A1F] transition hover:bg-[#D5E6CF]"
-                >
-                  Log out of this device
-                </button>
-              </div>
-            </div>
+            )}
           </section>
           )}
 
