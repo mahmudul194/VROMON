@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
@@ -89,6 +90,25 @@ export default function PlanPage() {
   const [presetApplied, setPresetApplied] = useState(false);
   const [showDaysModal, setShowDaysModal] = useState(false);
   const [modalDays, setModalDays] = useState(3);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!showDaysModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setShowDaysModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showDaysModal]);
 
   useEffect(() => {
     if (!user) return;
@@ -316,15 +336,20 @@ export default function PlanPage() {
         </aside>
       </div>
 
-      {/* Missing-Days Clarifying Modal */}
-      {showDaysModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="missing-days-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2A1F]/45 px-4 backdrop-blur-sm"
-        >
-          <div className="vromon-modal-in w-full max-w-md rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient sm:p-7">
+      {/* Missing-Days Clarifying Modal — portaled to body so backdrop blur covers Navbar, main & Footer */}
+      {mounted &&
+        showDaysModal &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="missing-days-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowDaysModal(false);
+            }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1F2A1F]/45 px-4 backdrop-blur-md"
+          >
+            <div className="vromon-modal-in w-full max-w-md rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EAF7E6] text-[#2F6B2F]">
@@ -419,8 +444,9 @@ export default function PlanPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }

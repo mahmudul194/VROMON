@@ -93,7 +93,7 @@ input[type='range'].vromon-slider::-webkit-slider-thumb:hover {
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -160,7 +160,7 @@ input[type='range'].vromon-slider::-webkit-slider-thumb:hover {
 }
 
 .vromon-page-enter {
-  animation: vromon-page-enter 240ms var(--ease-vromon) both;
+  animation: vromon-page-enter 240ms var(--ease-vromon) backwards;
 }
 
 .vromon-compass-spin {
