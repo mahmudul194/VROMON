@@ -161,13 +161,29 @@ function ItineraryInner() {
         y,
       );
       y += 6;
+      if (logistics.main_terminal_name) {
+        const tLines = doc.splitTextToSize(`Terminal: ${logistics.main_terminal_name}`, 180);
+        doc.text(tLines, 14, y);
+        y += tLines.length * 5;
+      }
+      if (logistics.local_transport_note) {
+        const lLines = doc.splitTextToSize(`Local Commute: ${logistics.local_transport_note}`, 180);
+        doc.text(lLines, 14, y);
+        y += lLines.length * 5;
+      }
       if (breakdown) {
         doc.text(
           `Stay: ${breakdown.rooms_needed} room(s) x ${breakdown.nights} night(s) (BDT ${breakdown.hotel_stay}) | Meals: BDT ${breakdown.food_total} | Local fees: BDT ${breakdown.local_fees}`,
           14,
           y,
         );
-        y += 10;
+        y += 8;
+      }
+      if (Array.isArray(logistics.food_spots) && logistics.food_spots.length > 0) {
+        const fText = `Food Hubs: ${logistics.food_spots.map((f: any) => `${f.spot_name} (${f.famous_dishes}, ~BDT ${f.avg_cost_bdt})`).join(' | ')}`;
+        const fLines = doc.splitTextToSize(fText, 180);
+        doc.text(fLines, 14, y);
+        y += fLines.length * 5 + 3;
       }
     }
 
@@ -598,9 +614,9 @@ function ItineraryInner() {
           </div>
         </div>
 
-        {/* Sticky Right Column: Map + Route & Stay Playbook + Cost Breakdown */}
+        {/* Right Column: Map + Food Hubs + Stay Areas + Budget Allocation */}
         <aside className="lg:col-span-5">
-          <div className="sticky top-24 space-y-5">
+          <div className="space-y-5">
             <div className="space-y-4 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1F2A1F]">
@@ -658,7 +674,93 @@ function ItineraryInner() {
                   </p>
                 </div>
               </div>
+
+              {(logistics?.main_terminal_name || destInfo?.main_terminal_name) && (
+                <div className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5 text-[13px]">
+                  <p className="text-[12px] font-bold uppercase tracking-wide text-[#557945]">
+                    Arrival Terminal &amp; Local Commute
+                  </p>
+                  <p className="mt-1 font-bold text-[#1F2A1F]">
+                    {logistics?.main_terminal_name || destInfo?.main_terminal_name}
+                  </p>
+                  {(logistics?.local_transport_note || destInfo?.local_transport_note) && (
+                    <p className="mt-1 leading-relaxed text-[#41493E]">
+                      {logistics?.local_transport_note || destInfo?.local_transport_note}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
+
+            {/* Verified Food Hubs & Dishes */}
+            {(logistics?.food_spots || destInfo?.food_spots)?.length > 0 && (
+              <div className="space-y-3 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-[#1F2A1F]">
+                    <Utensils className="h-4 w-4 text-[#2F6B2F]" />
+                    Where to Eat &amp; Local Dishes
+                  </h2>
+                  <span className="text-[12px] font-bold uppercase tracking-wide text-[#557945]">
+                    Verified
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {(logistics?.food_spots || destInfo?.food_spots).map((f: any, i: number) => (
+                    <div
+                      key={f.id || i}
+                      className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[14px] font-bold text-[#1F2A1F]">{f.spot_name}</p>
+                        <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-[#2F6B2F] border border-[#D5E6CF]">
+                          ~৳{Number(f.avg_cost_bdt).toLocaleString()}/p
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[13px] font-semibold text-[#145219]">
+                        {f.famous_dishes}
+                      </p>
+                      {f.short_note && (
+                        <p className="mt-1 text-[12px] leading-relaxed text-[#557945]">
+                          {f.short_note}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Recommended Stay Areas */}
+            {(logistics?.stay_areas || destInfo?.stay_areas)?.length > 0 && (
+              <div className="space-y-3 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-[#1F2A1F]">
+                    <BedDouble className="h-4 w-4 text-[#2F6B2F]" />
+                    Recommended Stay Areas
+                  </h2>
+                </div>
+                <div className="space-y-2.5">
+                  {(logistics?.stay_areas || destInfo?.stay_areas).map((s: any, i: number) => (
+                    <div
+                      key={s.id || i}
+                      className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[14px] font-bold text-[#1F2A1F]">{s.area_name}</p>
+                        <span className="shrink-0 rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[12px] font-bold text-[#145219]">
+                          {s.budget_tier} • ~৳{Number(s.avg_room_rate_bdt).toLocaleString()}/n
+                        </span>
+                      </div>
+                      {s.why_stay_here && (
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#41493E]">
+                          {s.why_stay_here}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Actionable Budget Playbook */}
             {breakdown && (

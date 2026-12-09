@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as XLSX from 'xlsx';
 import * as bcrypt from 'bcryptjs';
 import { GoogleGenAI } from '@google/genai';
+import { DESTINATION_ENRICHMENT } from './enrichment-data';
 
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
@@ -170,9 +171,15 @@ async function main() {
   const transRows = XLSX.utils.sheet_to_json<Record<string, any>>(workbook.Sheets['Transports']);
   const monthRows = XLSX.utils.sheet_to_json<Record<string, any>>(workbook.Sheets['Monthly_Conditions']);
 
-  console.log(
-    `Parsed Excel: ${destRows.length} destinations, ${attrRows.length} attractions, ${transRows.length} transports, ${monthRows.length} monthly conditions.`,
-  );
+  const singleSheetPath = path.resolve(__dirname, '../../../VROMON_64_Districts_SingleSheet.xlsx');
+  const singleRowByName = new Map<string, Record<string, any>>();
+  if (fs.existsSync(singleSheetPath)) {
+    const sWb = XLSX.readFile(singleSheetPath);
+    const sRows = XLSX.utils.sheet_to_json<Record<string, any>>(sWb.Sheets['Master']);
+    for (const r of sRows) {
+      singleRowByName.set(String(r.destination_name).trim(), r);
+    }
+  }
 
   // Seed the pre-provisioned System Admin and a Demo Traveler account
   const adminPasswordHash = await bcrypt.hash('VromonAdmin2026!', 10);
@@ -260,6 +267,15 @@ async function main() {
       embedding = await generateEmbedding(ai, embedText);
     }
 
+    const singleRow = singleRowByName.get(name);
+    const enrich = DESTINATION_ENRICHMENT[name];
+    const mainTerminalName = singleRow?.main_terminal_name
+      ? String(singleRow.main_terminal_name).trim()
+      : enrich?.main_terminal_name || null;
+    const localTransportNote = singleRow?.local_transport_note
+      ? String(singleRow.local_transport_note).trim()
+      : enrich?.local_transport_note || null;
+
     const dest = await prisma.destination.upsert({
       where: { name },
       update: {
@@ -275,6 +291,8 @@ async function main() {
         hotel_cost_per_room_night: Number(row.hotel_cost_per_room_night) || 1800,
         food_cost_per_person_day: Number(row.food_cost_per_person_day) || 500,
         local_fees_per_person: Number(row.local_fees_per_person) || 200,
+        main_terminal_name: mainTerminalName,
+        local_transport_note: localTransportNote,
         image_url: imageUrl,
         embedding,
       },
@@ -292,11 +310,37 @@ async function main() {
         hotel_cost_per_room_night: Number(row.hotel_cost_per_room_night) || 1800,
         food_cost_per_person_day: Number(row.food_cost_per_person_day) || 500,
         local_fees_per_person: Number(row.local_fees_per_person) || 200,
+        main_terminal_name: mainTerminalName,
+        local_transport_note: localTransportNote,
         image_url: imageUrl,
         embedding,
       },
     });
     destIdMap.set(name, dest.destination_id);
+
+    if (enrich) {
+      await prisma.food_spot.deleteMany({ where: { destination_id: dest.destination_id } });
+      await prisma.food_spot.createMany({
+        data: enrich.food_spots.map((f) => ({
+          destination_id: dest.destination_id,
+          spot_name: f.spot_name,
+          famous_dishes: f.famous_dishes,
+          meal_type: f.meal_type,
+          avg_cost_bdt: f.avg_cost_bdt,
+          short_note: f.short_note,
+        })),
+      });
+      await prisma.stay_area.deleteMany({ where: { destination_id: dest.destination_id } });
+      await prisma.stay_area.createMany({
+        data: enrich.stay_areas.map((s) => ({
+          destination_id: dest.destination_id,
+          area_name: s.area_name,
+          budget_tier: s.budget_tier,
+          avg_room_rate_bdt: s.avg_room_rate_bdt,
+          why_stay_here: s.why_stay_here,
+        })),
+      });
+    }
 
     // Sync tags
     for (const tagName of tags) {

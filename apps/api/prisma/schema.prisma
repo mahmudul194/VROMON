@@ -106,6 +106,8 @@ model destination {
   hotel_cost_per_room_night  Decimal             @db.Decimal(10, 2)
   food_cost_per_person_day   Decimal             @db.Decimal(10, 2)
   local_fees_per_person      Decimal             @db.Decimal(10, 2)
+  main_terminal_name         String?
+  local_transport_note       String?             @db.Text
   image_url                  String?
   embedding                  Float[]
   updated_at                 DateTime            @default(now()) @updatedAt
@@ -113,6 +115,8 @@ model destination {
   division                   division            @relation(fields: [division_id], references: [division_id], onDelete: Restrict)
   tags                       destination_tag[]
   attractions                attraction[]
+  food_spots                 food_spot[]
+  stay_areas                 stay_area[]
   monthly_conditions         monthly_condition[]
   transport_options          transport_option[]
   shared_plans               shared_plan[]
@@ -145,6 +149,33 @@ model attraction {
   est_hours      Decimal     @db.Decimal(4, 2)
 
   destination    destination @relation(fields: [destination_id], references: [destination_id], onDelete: Cascade)
+
+  @@index([destination_id])
+}
+
+model food_spot {
+  id             Int         @id @default(autoincrement())
+  destination_id Int
+  spot_name      String
+  famous_dishes  String
+  meal_type      String      @default("Lunch/Dinner")
+  avg_cost_bdt   Int
+  short_note     String?     @db.Text
+
+  destination    destination @relation(fields: [destination_id], references: [destination_id], onDelete: Cascade)
+
+  @@index([destination_id])
+}
+
+model stay_area {
+  id                Int         @id @default(autoincrement())
+  destination_id    Int
+  area_name         String
+  budget_tier       String      @default("Mid-range")
+  avg_room_rate_bdt Int
+  why_stay_here     String?     @db.Text
+
+  destination       destination @relation(fields: [destination_id], references: [destination_id], onDelete: Cascade)
 
   @@index([destination_id])
 }

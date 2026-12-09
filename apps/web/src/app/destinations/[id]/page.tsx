@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
+  BedDouble,
   Calendar,
   CheckCircle2,
   Clock,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   Train,
   Users,
+  Utensils,
   Wallet,
 } from 'lucide-react';
 import {
@@ -555,6 +557,93 @@ export default function DestinationDetailPage() {
               ))}
             </div>
           </section>
+
+          {/* Signature Local Food & Dining Hubs */}
+          {Array.isArray(dest.food_spots) && dest.food_spots.length > 0 && (
+            <section
+              id="food"
+              className="scroll-mt-24 space-y-4 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm sm:p-8"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-xl font-extrabold text-[#1F2A1F]">
+                  <Utensils className="h-5 w-5 text-[#2F6B2F]" />
+                  Famous Local Food &amp; Dining Areas
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {dest.food_spots.map((f: any, idx: number) => (
+                  <div
+                    key={f.id || idx}
+                    className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-[15px] font-extrabold text-[#1F2A1F]">{f.spot_name}</h3>
+                      {isLoggedIn && (
+                        <span className="shrink-0 rounded-full border border-[#D5E6CF] bg-white px-2.5 py-0.5 text-[13px] font-bold text-[#2F6B2F]">
+                          ~৳{Number(f.avg_cost_bdt).toLocaleString()}/p
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-[14px] font-bold text-[#145219]">
+                      {f.famous_dishes}
+                    </p>
+                    {f.short_note && (
+                      <p className="mt-1.5 text-[14px] leading-relaxed text-[#557945]">
+                        {f.short_note}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Recommended Stay Areas & Local Transit (Authenticated Only — contains room rates & fares) */}
+          {isLoggedIn && Array.isArray(dest.stay_areas) && dest.stay_areas.length > 0 && (
+            <section
+              id="stays"
+              className="scroll-mt-24 space-y-4 rounded-[26px] border border-[#D5E6CF]/70 bg-white p-6 shadow-sm sm:p-8"
+            >
+              <h2 className="flex items-center gap-2 text-xl font-extrabold text-[#1F2A1F]">
+                <BedDouble className="h-5 w-5 text-[#2F6B2F]" />
+                Recommended Stay Areas &amp; Terminals
+              </h2>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {dest.stay_areas.map((s: any, idx: number) => (
+                  <div
+                    key={s.id || idx}
+                    className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-[15px] font-extrabold text-[#1F2A1F]">{s.area_name}</h3>
+                      <span className="shrink-0 rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[13px] font-bold text-[#145219]">
+                        {s.budget_tier} • ~৳{Number(s.avg_room_rate_bdt).toLocaleString()}/n
+                      </span>
+                    </div>
+                    {s.why_stay_here && (
+                      <p className="mt-1.5 text-[14px] leading-relaxed text-[#41493E]">
+                        {s.why_stay_here}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {(dest.main_terminal_name || dest.local_transport_note) && (
+                <div className="rounded-2xl border border-[#D5E6CF] bg-[#EAF7E6]/60 p-4 text-[14px]">
+                  {dest.main_terminal_name && (
+                    <p className="font-bold text-[#1F2A1F]">
+                      Main Terminal: {dest.main_terminal_name}
+                    </p>
+                  )}
+                  {dest.local_transport_note && (
+                    <p className="mt-1 text-[#41493E]">
+                      Local Commute: {dest.local_transport_note}
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Interactive Map */}
           <section
