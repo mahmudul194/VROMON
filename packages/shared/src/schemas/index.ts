@@ -95,6 +95,23 @@ export interface RecommendationItem {
     description: string | null;
     est_hours: number;
   }>;
+  main_terminal_name?: string | null;
+  local_transport_note?: string | null;
+  food_spots?: Array<{
+    id?: number;
+    spot_name: string;
+    famous_dishes: string;
+    meal_type: string;
+    avg_cost_bdt: number;
+    short_note: string | null;
+  }>;
+  stay_areas?: Array<{
+    id?: number;
+    area_name: string;
+    budget_tier: string;
+    avg_room_rate_bdt: number;
+    why_stay_here: string | null;
+  }>;
   selected_transport: TransportOptionData;
   usable_hours: number;
   min_hours_needed: number;

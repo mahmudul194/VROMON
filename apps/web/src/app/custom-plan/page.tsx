@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
+  BedDouble,
   Bookmark,
   Calendar,
   Check,
@@ -13,6 +14,7 @@ import {
   CloudSun,
   Compass,
   ExternalLink,
+  Info,
   MapPin,
   Minus,
   Plus,
@@ -21,6 +23,7 @@ import {
   Sparkles,
   Train,
   Users,
+  Utensils,
   Wallet,
 } from 'lucide-react';
 import { recalculateForBudgetSlider, RecommendationItem } from '@vromon/shared';
@@ -55,6 +58,7 @@ interface CachedCustomPlan {
   ts: number;
   data: {
     query: any;
+    budget_mode?: 'estimate' | 'constrained';
     intent: any;
     recommendations: RecommendationItem[];
     latency_ms?: number;
@@ -88,6 +92,7 @@ function CustomPlanInner() {
   const [error, setError] = useState('');
   const [baseTarget, setBaseTarget] = useState<RecommendationItem | null>(null);
   const [effectiveQuery, setEffectiveQuery] = useState(initialQuery);
+  const [budgetMode, setBudgetMode] = useState<'estimate' | 'constrained'>('constrained');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
   // Live customization controls
@@ -112,6 +117,7 @@ function CustomPlanInner() {
     const recs: RecommendationItem[] = res?.recommendations || [];
     const primary = recs.find((r) => r.is_explicit_target) || recs[0] || null;
     setBaseTarget(primary);
+    setBudgetMode(res?.budget_mode === 'estimate' ? 'estimate' : 'constrained');
     if (res?.query) {
       setEffectiveQuery(res.query);
       setSliderBudget(res.query.budget);
@@ -340,6 +346,8 @@ function CustomPlanInner() {
 
   const photoCredit = getPhotoCredit(liveItem.name, liveItem.district);
   const delta = sliderBudget - liveItem.cost_breakdown.total_cost;
+  const isEstimateView = budgetMode === 'estimate' && sliderBudget === effectiveQuery.budget;
+  const recommendedCeiling = Math.ceil(liveItem.cost_breakdown.total_cost / 500) * 500;
   const paramsChanged =
     sliderBudget !== effectiveQuery.budget ||
     ctrlDays !== effectiveQuery.days ||
@@ -451,9 +459,15 @@ function CustomPlanInner() {
           <div className="absolute left-5 top-5 flex flex-wrap items-center gap-2 sm:left-8 sm:top-7">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFCB3D] px-3.5 py-1.5 text-[13px] font-extrabold uppercase tracking-[0.06em] text-[#1F2A1F] shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              Custom Trip Plan
+              {isEstimateView ? 'Budget Blueprint Guide' : 'Custom Trip Plan'}
             </span>
-            <FeasibilityBadge status={liveItem.feasibility_status} />
+            {isEstimateView ? (
+              <span className="rounded-full bg-[#2F6B2F] px-3.5 py-1.5 text-[13px] font-bold text-white shadow-sm">
+                Recommended ~৳{recommendedCeiling.toLocaleString()}
+              </span>
+            ) : (
+              <FeasibilityBadge status={liveItem.feasibility_status} />
+            )}
             {latencyMs !== null && (
               <span className="rounded-full bg-white/90 px-3 py-1 text-[13px] font-bold text-[#145219]">
                 Curated in {(latencyMs / 1000).toFixed(2)}s
@@ -498,7 +512,9 @@ function CustomPlanInner() {
               {effectiveQuery.days} day{effectiveQuery.days > 1 ? 's' : ''}
             </span>
             <span className="rounded-full border border-[#D5E6CF] bg-white px-3.5 py-1">
-              ৳{sliderBudget.toLocaleString()} budget
+              {isEstimateView
+                ? `Est. ~৳${recommendedCeiling.toLocaleString()} needed`
+                : `৳${sliderBudget.toLocaleString()} budget`}
             </span>
             <span className="rounded-full border border-[#D5E6CF] bg-white px-3.5 py-1">
               {MONTH_NAMES[effectiveQuery.travel_month] || 'Seasonal'}
@@ -527,19 +543,27 @@ function CustomPlanInner() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 rounded-full bg-[#EAF7E6] px-3.5 py-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219]">
                 <Sparkles className="h-3.5 w-3.5 text-[#2F6B2F]" />
-                Personalized AI Plan for {liveItem.name}
+                {isEstimateView
+                  ? `Recommended Budget & Trip Guide for ${liveItem.name}`
+                  : `Personalized AI Plan for ${liveItem.name}`}
               </div>
-              <span
-                className={`rounded-full px-3 py-1 text-[14px] font-bold ${
-                  delta >= 0
-                    ? 'bg-[#EAF7E6] text-[#145219]'
-                    : 'bg-[#FFF3CD] text-[#7A5A00]'
-                }`}
-              >
-                {delta >= 0
-                  ? `৳${delta.toLocaleString()} surplus inside budget`
-                  : `৳${Math.abs(delta).toLocaleString()} above target budget`}
-              </span>
+              {isEstimateView ? (
+                <span className="rounded-full bg-[#EAF7E6] px-3 py-1 text-[14px] font-bold text-[#145219]">
+                  Estimated Plan • 10% safety buffer included
+                </span>
+              ) : (
+                <span
+                  className={`rounded-full px-3 py-1 text-[14px] font-bold ${
+                    delta >= 0
+                      ? 'bg-[#EAF7E6] text-[#145219]'
+                      : 'bg-[#FFF3CD] text-[#7A5A00]'
+                  }`}
+                >
+                  {delta >= 0
+                    ? `৳${delta.toLocaleString()} surplus inside budget`
+                    : `৳${Math.abs(delta).toLocaleString()} above target budget`}
+                </span>
+              )}
             </div>
 
             <p className="mb-3 text-[14px] italic text-[#557945]">
@@ -611,7 +635,128 @@ function CustomPlanInner() {
               </span>
             </div>
             <CostChart breakdown={liveItem.cost_breakdown} />
+
+            {/* Stay Tier Cost Options when user asked for a budget estimate */}
+            {isEstimateView && Array.isArray(liveItem.stay_areas) && liveItem.stay_areas.length > 0 && (
+              <div className="mt-6 border-t border-[#E5F0E0] pt-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                    How budget shifts by stay choice ({liveItem.cost_breakdown.rooms_needed} room × {liveItem.cost_breakdown.nights} night{liveItem.cost_breakdown.nights === 1 ? '' : 's'})
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {liveItem.stay_areas.map((s, idx) => {
+                    const hotelEst =
+                      s.avg_room_rate_bdt *
+                      liveItem.cost_breakdown.rooms_needed *
+                      liveItem.cost_breakdown.nights;
+                    const baseWithoutHotel =
+                      liveItem.cost_breakdown.round_trip_transport +
+                      liveItem.cost_breakdown.food_total +
+                      liveItem.cost_breakdown.local_fees;
+                    const tierTotal = Math.round((baseWithoutHotel + hotelEst) * 1.1);
+                    return (
+                      <div
+                        key={s.id || idx}
+                        className="rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="rounded-full bg-[#EAF7E6] px-2.5 py-0.5 text-[12px] font-bold text-[#145219]">
+                            {s.budget_tier} Option
+                          </span>
+                          <span className="text-[18px] font-extrabold text-[#2F6B2F]">
+                            ~৳{tierTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[15px] font-bold text-[#1F2A1F]">{s.area_name}</p>
+                        <p className="mt-0.5 text-[13px] text-[#557945]">
+                          Stay ~৳{s.avg_room_rate_bdt.toLocaleString()}/night • {s.why_stay_here}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Where to Stay, Arrival Terminal & Where to Eat */}
+          {((Array.isArray(liveItem.stay_areas) && liveItem.stay_areas.length > 0) ||
+            (Array.isArray(liveItem.food_spots) && liveItem.food_spots.length > 0)) && (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {Array.isArray(liveItem.stay_areas) && liveItem.stay_areas.length > 0 && (
+                <div className="space-y-3 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-sm">
+                  <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#1F2A1F]">
+                    <BedDouble className="h-5 w-5 text-[#2F6B2F]" />
+                    Where to Stay &amp; Terminals
+                  </h2>
+                  <div className="space-y-2.5">
+                    {liveItem.stay_areas.map((s, idx) => (
+                      <div
+                        key={s.id || idx}
+                        className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[14px] font-bold text-[#1F2A1F]">{s.area_name}</p>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[12px] font-bold text-[#2F6B2F] border border-[#D5E6CF]">
+                            {s.budget_tier} • ~৳{s.avg_room_rate_bdt.toLocaleString()}/n
+                          </span>
+                        </div>
+                        {s.why_stay_here && (
+                          <p className="mt-1 text-[13px] text-[#41493E]">{s.why_stay_here}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {(liveItem.main_terminal_name || liveItem.local_transport_note) && (
+                    <div className="flex items-start gap-2 rounded-2xl bg-[#EAF7E6]/70 p-3.5 text-[13px] text-[#41493E]">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6B2F]" />
+                      <div>
+                        {liveItem.main_terminal_name && (
+                          <p className="font-bold text-[#145219]">
+                            Terminal: {liveItem.main_terminal_name}
+                          </p>
+                        )}
+                        {liveItem.local_transport_note && (
+                          <p className="mt-0.5">{liveItem.local_transport_note}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {Array.isArray(liveItem.food_spots) && liveItem.food_spots.length > 0 && (
+                <div className="space-y-3 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-sm">
+                  <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#1F2A1F]">
+                    <Utensils className="h-5 w-5 text-[#2F6B2F]" />
+                    Where to Eat &amp; Famous Dishes
+                  </h2>
+                  <div className="space-y-2.5">
+                    {liveItem.food_spots.map((f, idx) => (
+                      <div
+                        key={f.id || idx}
+                        className="rounded-2xl border border-[#E5F0E0] bg-[#F6FAF3] p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[14px] font-bold text-[#1F2A1F]">{f.spot_name}</p>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[12px] font-bold text-[#2F6B2F] border border-[#D5E6CF]">
+                            ~৳{f.avg_cost_bdt}/p
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[13px] font-semibold text-[#145219]">
+                          {f.famous_dishes}
+                        </p>
+                        {f.short_note && (
+                          <p className="mt-1 text-[12px] text-[#557945]">{f.short_note}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Complete Places to Visit */}
           <div className="rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-sm sm:p-7">

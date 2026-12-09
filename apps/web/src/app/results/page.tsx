@@ -77,6 +77,7 @@ function ResultsInner() {
   const [error, setError] = useState('');
   const [baseResults, setBaseResults] = useState<RecommendationItem[]>([]);
   const [budgetRelaxed, setBudgetRelaxed] = useState(false);
+  const [budgetMode, setBudgetMode] = useState<'estimate' | 'constrained'>('constrained');
   const [targetHint, setTargetHint] = useState<string | null>(null);
   const [effectiveQuery, setEffectiveQuery] = useState(initialQuery);
   const [sliderBudget, setSliderBudget] = useState(initialQuery.budget);
@@ -159,6 +160,7 @@ function ResultsInner() {
         }
         setBaseResults(res.recommendations || []);
         setBudgetRelaxed(Boolean(res.budget_relaxed));
+        setBudgetMode(res.budget_mode === 'estimate' ? 'estimate' : 'constrained');
         setTargetHint(res.intent?.target_destination_hint || null);
         if (res.query) {
           setEffectiveQuery(res.query);
@@ -640,7 +642,9 @@ function ResultsInner() {
               From {effectiveQuery.starting_city}
             </span>
             <span className="rounded-full border border-[#E5F0E0] bg-[#F6FAF3] px-3 py-1">
-              ৳{sliderBudget.toLocaleString()} budget
+              {budgetMode === 'estimate'
+                ? `Est. Budget Guide (~৳${sliderBudget.toLocaleString()})`
+                : `৳${sliderBudget.toLocaleString()} budget`}
             </span>
             <span className="rounded-full border border-[#E5F0E0] bg-[#F6FAF3] px-3 py-1">
               {effectiveQuery.travelers} traveler{effectiveQuery.travelers > 1 ? 's' : ''}

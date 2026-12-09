@@ -30,6 +30,8 @@ export class RecommendationsService {
         division: true,
         tags: { include: { tag: true } },
         attractions: true,
+        food_spots: true,
+        stay_areas: true,
         transport_options: { include: { city: true } },
         monthly_conditions: true,
       },
@@ -46,9 +48,13 @@ export class RecommendationsService {
     // Apply inferred parameters from prompt ONLY on initial open-prompt evaluation;
     // when user tunes sliders/steppers on /custom-plan (respect_explicit_params), honor their updated inputs.
     const respectExplicit = Boolean(input.respect_explicit_params);
-    const effectiveBudget =
-      !respectExplicit && intent.inferred_budget && intent.inferred_budget > 0
-        ? intent.inferred_budget
+    const hasStatedBudgetInPrompt = Boolean(intent.inferred_budget && intent.inferred_budget > 0);
+    const budgetMode: 'estimate' | 'constrained' =
+      !respectExplicit && !hasStatedBudgetInPrompt ? 'estimate' : 'constrained';
+
+    let effectiveBudget =
+      !respectExplicit && hasStatedBudgetInPrompt
+        ? (intent.inferred_budget as number)
         : input.budget;
     const effectiveTravelers =
       !respectExplicit && intent.inferred_travelers && intent.inferred_travelers > 0
@@ -163,11 +169,22 @@ export class RecommendationsService {
       const scores = calculateMultiFactorScore({
         meaning_match: meaningScore,
         interest_match: isExplicitTarget ? 100 : interestScore,
-        budget_fit: budgetEval.budget_score,
+        budget_fit: budgetMode === 'estimate' && isExplicitTarget ? 100 : budgetEval.budget_score,
         time_fit: isExplicitTarget && !timeEval.is_feasible ? 40 : timeEval.time_score,
         weather_fit: weatherScore,
         crowd_fit: crowdEval.crowd_score,
       });
+
+      const estimatedRecommendedBudget =
+        Math.ceil(budgetEval.cost_breakdown.total_cost / 500) * 500;
+      const resolvedStatus =
+        budgetMode === 'estimate' && isExplicitTarget
+          ? ('Fits' as const)
+          : budgetEval.feasibility_status;
+
+      if (budgetMode === 'estimate' && isExplicitTarget) {
+        effectiveBudget = estimatedRecommendedBudget;
+      }
 
       const entry: EvalEntry = {
         isExplicitTarget,
@@ -190,11 +207,28 @@ export class RecommendationsService {
             description: a.description,
             est_hours: Number(a.est_hours),
           })),
+          main_terminal_name: dest.main_terminal_name || null,
+          local_transport_note: dest.local_transport_note || null,
+          food_spots: (dest.food_spots || []).map((f) => ({
+            id: f.id,
+            spot_name: f.spot_name,
+            famous_dishes: f.famous_dishes,
+            meal_type: f.meal_type,
+            avg_cost_bdt: f.avg_cost_bdt,
+            short_note: f.short_note,
+          })),
+          stay_areas: (dest.stay_areas || []).map((s) => ({
+            id: s.id,
+            area_name: s.area_name,
+            budget_tier: s.budget_tier,
+            avg_room_rate_bdt: s.avg_room_rate_bdt,
+            why_stay_here: s.why_stay_here,
+          })),
           selected_transport: selectedTransport,
           usable_hours: timeEval.usable_hours,
           min_hours_needed: dest.min_hours_needed,
           cost_breakdown: budgetEval.cost_breakdown,
-          feasibility_status: budgetEval.feasibility_status,
+          feasibility_status: resolvedStatus,
           weather_rating: weatherRating,
           weather_note: weatherNote,
           base_crowd: baseCrowd,
@@ -204,8 +238,12 @@ export class RecommendationsService {
         },
       };
 
-      // FR-4: Discard >25% over budget unless explicitly requested; hold in rescue pool in case zero spots fit
-      if (budgetEval.feasibility_status === 'Discard' && !isExplicitTarget) {
+      // FR-4: Discard >25% over budget when user gave a budget ceiling (skip discarding in estimate mode)
+      if (
+        budgetMode === 'constrained' &&
+        budgetEval.feasibility_status === 'Discard' &&
+        !isExplicitTarget
+      ) {
         if (timeEval.is_feasible) {
           budgetRescuePool.push(entry);
         }
@@ -273,6 +311,9 @@ export class RecommendationsService {
       weatherRating: item.weather_rating,
       weatherNote: item.weather_note,
       effectiveCrowd: item.effective_crowd,
+      budgetMode,
+      stayAreas: item.stay_areas || [],
+      foodSpots: item.food_spots || [],
       attractions: item.attractions,
     }));
 
@@ -352,6 +393,7 @@ export class RecommendationsService {
         travelers: effectiveTravelers,
         days: effectiveDays,
       },
+      budget_mode: budgetMode,
       intent,
       budget_relaxed: budgetRelaxed,
       total_evaluated: evaluated.length,

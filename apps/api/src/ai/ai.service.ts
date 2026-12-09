@@ -445,6 +445,9 @@ User Query: "${wishes}"`;
       weatherRating: number;
       weatherNote: string | null;
       effectiveCrowd: CrowdLevel;
+      budgetMode?: 'estimate' | 'constrained';
+      stayAreas?: Array<{ area_name: string; budget_tier: string; avg_room_rate_bdt: number }>;
+      foodSpots?: Array<{ spot_name: string; famous_dishes: string; avg_cost_bdt: number }>;
       attractions: Array<{ name: string; description: string | null }>;
     }>,
   ): Promise<Map<number, string>> {
@@ -458,9 +461,12 @@ User Query: "${wishes}"`;
     const contextBlocks = items
       .map(
         (p) => `### Destination ID ${p.destination_id}: ${p.destinationName} (${p.district}, ${p.division})
-- Feasibility: ${p.feasibilityStatus} | Total Cost: ৳${p.costBreakdown.total_cost} vs User Budget: ৳${p.budget} (${p.days}d, ${p.travelers} travelers)
+- Planning Mode: ${p.budgetMode === 'estimate' ? 'OPEN-BUDGET COST ESTIMATE (Traveler did NOT specify a budget limit; recommend a realistic budget blueprint & where to stay/eat)' : 'FIXED BUDGET CHECK'}
+- Feasibility: ${p.feasibilityStatus} | Total Estimated Cost: ৳${p.costBreakdown.total_cost} vs Target Budget: ৳${p.budget} (${p.days}d, ${p.travelers} travelers)
 - Transport (${p.transportMode}): ৳${p.oneWayFare}/person one-way (Round-trip: ৳${p.costBreakdown.round_trip_transport})
 - Hotel Rate: ৳${p.hotelRatePerNight}/room/night (Total stay: ৳${p.costBreakdown.hotel_stay}) | Food: ৳${p.costBreakdown.food_total}
+- Stay Areas: ${(p.stayAreas || []).map((s) => `${s.area_name} (${s.budget_tier} ~৳${s.avg_room_rate_bdt}/n)`).join(', ') || 'Central town'}
+- Food Hubs: ${(p.foodSpots || []).map((f) => `${f.spot_name}: ${f.famous_dishes}`).join(' | ') || 'Local specialties'}
 - Usable Hours: ${p.usableHours}h | Weather: ${p.weatherRating}/5 (${p.weatherNote || 'Seasonal'}) | Crowd: ${p.effectiveCrowd}
 - Summary: ${p.description}
 - Attractions: ${p.attractions.map((a) => `${a.name}${a.description ? ` (${a.description})` : ''}`).join('; ')}`,
@@ -511,30 +517,32 @@ ${contextBlocks}`;
     weatherRating: number;
     weatherNote: string | null;
     effectiveCrowd: CrowdLevel;
+    budgetMode?: 'estimate' | 'constrained';
+    stayAreas?: Array<{ area_name: string; budget_tier: string; avg_room_rate_bdt: number }>;
+    foodSpots?: Array<{ spot_name: string; famous_dishes: string; avg_cost_bdt: number }>;
     attractions: Array<{ name: string; description: string | null }>;
   }): Promise<string> {
     const fallback = this.buildFallbackReason(params);
 
     if (!this.apiKey) return fallback;
 
-    const prompt = `You are VROMON's grounded travel advisor. Write a crisp, factual 2-4 sentence explanation for why ${params.destinationName} (${params.district}, ${params.division}) fits the user's query.
+    const isEstimate = params.budgetMode === 'estimate';
+    const prompt = `You are VROMON's grounded travel advisor. Write a crisp, factual 3-4 sentence ${isEstimate ? 'estimated budget & itinerary guide' : 'explanation'} for ${params.destinationName} (${params.district}, ${params.division}).
 
 STRICT RULES (NO HALLUCINATIONS):
-- Use ONLY the numbers and attractions listed below. Do NOT invent any prices, travel times, restaurants, or locations not present here.
-- If VERIFIED CALCULATED FACTS below (${params.days} days, ${params.travelers} travelers, ৳${params.budget}) differ from earlier numbers in the original prompt text, ALWAYS use the VERIFIED CALCULATED FACTS below.
-- Directly answer any specific questions the user asked (places to see, food mentions from attractions/description, whether the budget is sufficient, hotel nightly rate).
-- Never use internal enum words like "Discard" or "discarded" (instead state naturally that the estimated total exceeds the budget).
-- Do NOT use emojis or markdown headings. Keep it conversational, helpful, and concise.
+- Use ONLY the numbers, stay areas, food hubs, and attractions listed below. Do NOT invent any prices, travel times, restaurants, or locations not present here.
+- ${isEstimate ? `This traveler did NOT specify a budget limit and asked what it will cost & where to go/stay. Present the Total Estimated Cost (৳${params.costBreakdown.total_cost}) as a recommended budget plan (~৳${Math.ceil(params.costBreakdown.total_cost / 500) * 500} including 10% safety buffer), explicitly recommend the Stay Areas and famous Food Hubs/Attractions below.` : `If VERIFIED CALCULATED FACTS below (${params.days} days, ${params.travelers} travelers, ৳${params.budget}) differ from earlier numbers in the original prompt text, ALWAYS use the VERIFIED CALCULATED FACTS below.`}
+- Directly answer any specific questions the user asked (places to see, food mentions, hotel stays, budget blueprint).
+- Never use internal enum words like "Discard" or "discarded". Do NOT use emojis.
 
 USER QUERY: "${params.userWishes}"
 
 VERIFIED CALCULATED FACTS:
-- Trip Parameters: ${params.days} days (${params.costBreakdown.nights} nights), ${params.travelers} traveler(s), User Budget: ৳${params.budget}
-- Feasibility Status: ${params.feasibilityStatus}
+- Trip Parameters: ${params.days} days (${params.costBreakdown.nights} nights), ${params.travelers} traveler(s)${isEstimate ? '' : `, User Budget Ceiling: ৳${params.budget}`}
 - Total Estimated Cost (including 10% buffer): ৳${params.costBreakdown.total_cost}
 - Cheapest Transport (${params.transportMode}): ৳${params.oneWayFare}/person one-way (Round-trip total: ৳${params.costBreakdown.round_trip_transport})
-- Hotel Rate: ৳${params.hotelRatePerNight}/room/night (${params.costBreakdown.rooms_needed} room(s) = ৳${params.costBreakdown.hotel_stay})
-- Food Budget: ৳${params.costBreakdown.food_total} total
+- Recommended Stay Areas: ${(params.stayAreas || []).map((s) => `${s.area_name} (${s.budget_tier} ~৳${s.avg_room_rate_bdt}/night)`).join(', ') || `Avg ৳${params.hotelRatePerNight}/night`}
+- Verified Food Hubs: ${(params.foodSpots || []).map((f) => `${f.spot_name} (${f.famous_dishes})`).join('; ') || `Daily food budget ৳${params.costBreakdown.food_total}`}
 - Usable Exploration Time: ${params.usableHours} hours
 - Weather & Crowd: Rating ${params.weatherRating}/5 (${params.weatherNote || 'Seasonal estimate'}), Crowd: ${params.effectiveCrowd}
 - Description: ${params.description}
@@ -559,6 +567,9 @@ VERIFIED CALCULATED FACTS:
     feasibilityStatus: FeasibilityStatus;
     weatherRating: number;
     effectiveCrowd: CrowdLevel;
+    budgetMode?: 'estimate' | 'constrained';
+    stayAreas?: Array<{ area_name: string; budget_tier: string; avg_room_rate_bdt: number }>;
+    foodSpots?: Array<{ spot_name: string; famous_dishes: string; avg_cost_bdt: number }>;
     attractions: Array<{ name: string; description: string | null }>;
   }): string {
     const {
@@ -572,10 +583,38 @@ VERIFIED CALCULATED FACTS:
       days,
       costBreakdown,
       feasibilityStatus,
+      budgetMode,
+      stayAreas = [],
+      foodSpots = [],
       attractions,
     } = params;
 
     const parts: string[] = [];
+
+    if (budgetMode === 'estimate') {
+      const recommendedBudget = Math.ceil(costBreakdown.total_cost / 500) * 500;
+      parts.push(
+        `Recommended Budget Plan for ${travelers} traveler(s) over ${days} day(s) in ${destinationName}: prepare around ৳${recommendedBudget.toLocaleString()} (exact estimated cost ৳${costBreakdown.total_cost.toLocaleString()} including ${transportMode} round-trip transit, ${costBreakdown.rooms_needed} room(s) for ${costBreakdown.nights} night(s), meals, and a 10% safety buffer).`,
+      );
+      if (stayAreas.length > 0) {
+        parts.push(
+          `Best places to stay include ${stayAreas.map((s) => `${s.area_name} (${s.budget_tier}, ~৳${s.avg_room_rate_bdt.toLocaleString()}/night)`).join(' or ')}.`,
+        );
+      }
+      if (foodSpots.length > 0) {
+        parts.push(
+          `For dining, check out ${foodSpots[0].spot_name} (${foodSpots[0].famous_dishes}).`,
+        );
+      }
+      if (attractions.length > 0) {
+        const topSpots = attractions
+          .slice(0, 4)
+          .map((a) => a.name)
+          .join(', ');
+        parts.push(`Top verified spots to visit include ${topSpots} within ${usableHours} usable daylight hours.`);
+      }
+      return parts.join(' ');
+    }
 
     if (feasibilityStatus === 'Fits') {
       parts.push(
