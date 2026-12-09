@@ -531,19 +531,23 @@ function ItineraryInner() {
           </div>
 
           {/* Vertical Day Timeline */}
-          <div className="relative space-y-6 pl-4 sm:pl-6 before:absolute before:bottom-6 before:left-[15px] before:top-4 before:w-[2px] before:bg-[#5D9253]/35">
+          <div className="relative space-y-6 pl-5 sm:pl-7 before:absolute before:bottom-6 before:left-[9px] before:top-4 before:w-[2px] before:bg-[#5D9253]/35">
             {(itinerary.days || []).map((day: any) => {
               const stopsCount = (day.slots || []).length;
               return (
                 <div key={day.day_number} className="relative space-y-3.5">
-                  <div className="relative flex flex-wrap items-center justify-between gap-2">
-                    <span className="absolute -left-[22px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#2F6B2F] bg-white shadow-sm sm:-left-[30px]" />
-                    <div className="inline-flex flex-wrap items-center gap-2.5 rounded-full bg-[#263126] px-5 py-2 text-white shadow-sm">
-                      <span className="shrink-0 whitespace-nowrap text-[14px] font-bold text-[#FFCB3D]">
-                        Day {day.day_number}:
-                      </span>
-                      <span className="text-[15px] font-bold">{day.title}</span>
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#D5E6CF]">
+                  <div className="relative flex items-center">
+                    <span className="absolute -left-[17px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#2F6B2F] bg-white shadow-sm sm:-left-[25px]" />
+                    <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#263126] px-4 py-3 text-white shadow-sm sm:px-5">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2.5">
+                        <span className="shrink-0 whitespace-nowrap text-[13px] font-extrabold uppercase tracking-[0.05em] text-[#FFCB3D]">
+                          Day {day.day_number}
+                        </span>
+                        <h3 className="min-w-0 text-[15px] font-bold leading-snug text-white">
+                          {day.title}
+                        </h3>
+                      </div>
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-[#D5E6CF]">
                         {stopsCount} {stopsCount === 1 ? 'Step' : 'Steps'}
                       </span>
                     </div>
