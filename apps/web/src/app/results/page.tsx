@@ -33,6 +33,28 @@ const MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+const VIBE_OPTIONS = [
+  { id: 'hills mountain clouds', label: 'Hills & Clouds' },
+  { id: 'beach sea coastal island', label: 'Beaches & Coast' },
+  { id: 'tea garden green valley', label: 'Tea Gardens' },
+  { id: 'heritage mosque museum history', label: 'Heritage & Mosques' },
+  { id: 'forest wildlife mangrove eco', label: 'Forest & Wildlife' },
+  { id: 'waterfall trek adventure', label: 'Waterfalls' },
+  { id: 'haor river boat lake', label: 'River & Haor' },
+  { id: 'food local cuisine biryani seafood', label: 'Local Food' },
+];
+
+const CITIES = [
+  'Dhaka',
+  'Chattogram',
+  'Sylhet',
+  'Rajshahi',
+  'Khulna',
+  'Barishal',
+  'Rangpur',
+  'Mymensingh',
+];
+
 const CURATOR_SNIPPETS = [
   'Matching your trip vibes, group size, and seasonal weather across Bangladesh...',
   'Evaluating round-trip train, bus, and river launch schedules...',
@@ -64,12 +86,35 @@ function ResultsInner() {
       budget: Number(searchParams.get('budget') || 15000),
       travelers: Number(searchParams.get('travelers') || 2),
       days: Number(searchParams.get('days') || 3),
+      rooms: Number(searchParams.get('rooms') || 0) || undefined,
       travel_month: Number(searchParams.get('travel_month') || 12),
       starting_city: searchParams.get('starting_city') || 'Dhaka',
       has_holiday: searchParams.get('has_holiday') === 'true',
+      respect_explicit_params: searchParams.get('respect_explicit_params') === 'true',
     }),
     [searchParams, rawWishes],
   );
+
+  // Interactive Custom Trip Builder state (expanded automatically on "Compare other places" / discover=all)
+  const [builderOpen, setBuilderOpen] = useState(discoverAll);
+  const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
+  const [customCity, setCustomCity] = useState(initialQuery.starting_city);
+  const [customMonth, setCustomMonth] = useState(initialQuery.travel_month);
+  const [customDays, setCustomDays] = useState(initialQuery.days);
+  const [customTravelers, setCustomTravelers] = useState(initialQuery.travelers);
+  const [customRooms, setCustomRooms] = useState<number>(initialQuery.rooms || 0);
+  const [customBudget, setCustomBudget] = useState(initialQuery.budget);
+  const [customNote, setCustomNote] = useState('');
+
+  useEffect(() => {
+    setBuilderOpen(discoverAll);
+    setCustomCity(initialQuery.starting_city);
+    setCustomMonth(initialQuery.travel_month);
+    setCustomDays(initialQuery.days);
+    setCustomTravelers(initialQuery.travelers);
+    setCustomRooms(initialQuery.rooms || 0);
+    setCustomBudget(initialQuery.budget);
+  }, [discoverAll, initialQuery]);
 
   const [loading, setLoading] = useState(true);
   const [thinkingStep, setThinkingStep] = useState(1);
@@ -615,6 +660,35 @@ function ResultsInner() {
     </div>
   );
 
+  const handleApplyCustomTrip = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const vibeLabelText =
+      selectedVibes.length > 0
+        ? `Interested in ${selectedVibes.join(', ')}.`
+        : 'Open to top matching destinations across Bangladesh.';
+    const noteText = customNote.trim();
+    const roomText =
+      customRooms > 0 ? ` sharing ${customRooms} room${customRooms > 1 ? 's' : ''}` : '';
+    const monthName = MONTH_NAMES[customMonth] || 'December';
+    const nextWishes = noteText
+      ? `${noteText}. ${vibeLabelText} ${customTravelers} travelers${roomText} for ${customDays} days in ${monthName} under ${customBudget} BDT from ${customCity}.`
+      : `Find the best places in Bangladesh for ${customTravelers} traveler${customTravelers > 1 ? 's' : ''}${roomText} over ${customDays} day${customDays > 1 ? 's' : ''} in ${monthName} under ${customBudget} BDT from ${customCity}. ${vibeLabelText}`;
+
+    const nextParams = new URLSearchParams({
+      wishes: nextWishes,
+      budget: String(customBudget),
+      travelers: String(customTravelers),
+      days: String(customDays),
+      ...(customRooms > 0 ? { rooms: String(customRooms) } : {}),
+      travel_month: String(customMonth),
+      starting_city: customCity,
+      has_holiday: String(initialQuery.has_holiday),
+      respect_explicit_params: 'true',
+      discover: 'all',
+    });
+    router.push(`/results?${nextParams.toString()}`);
+  };
+
   return (
     <div className="mx-auto max-w-[1260px] px-4 py-8 pb-28 sm:px-6 lg:px-8">
       {/* Top Stitch 08_results Header & Pill Bar */}
@@ -659,11 +733,23 @@ function ResultsInner() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setBuilderOpen((v) => !v)}
+            className={`inline-flex h-11 items-center gap-2 rounded-full border px-5 text-[14px] font-bold transition ${
+              builderOpen
+                ? 'border-[#2F6B2F] bg-[#2F6B2F] text-white'
+                : 'border-[#D5E6CF] bg-[#F6FAF3] text-[#1F2A1F] hover:bg-[#eaf7e6]'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>{builderOpen ? 'Hide Trip Customizer' : 'Customize Your Trip'}</span>
+          </button>
           <Link
             href="/plan"
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-5 text-[14px] font-bold text-[#1F2A1F] hover:bg-[#eaf7e6]"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-[#D5E6CF] bg-white px-5 text-[14px] font-bold text-[#1F2A1F] hover:bg-[#F6FAF3]"
           >
-            Edit Trip Constraints
+            New AI Prompt
           </Link>
           {compareIds.length >= 2 && (
             <Link
@@ -677,18 +763,204 @@ function ResultsInner() {
         </div>
       </div>
 
+      {/* Interactive Custom Trip Builder Panel (Top Selection -> AI Recommendations Below) */}
+      {builderOpen && (
+        <form
+          onSubmit={handleApplyCustomTrip}
+          className="mb-8 rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-soft sm:p-7"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5F0E0] pb-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF7E6] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.06em] text-[#145219]">
+                <Compass className="h-3.5 w-3.5 text-[#2F6B2F]" />
+                Build Your Own Trip
+              </span>
+              <h2 className="mt-2 text-[22px] font-extrabold text-[#1F2A1F]">
+                Select what you want — see AI recommendations below
+              </h2>
+              <p className="mt-0.5 text-[14px] text-[#557945]">
+                Pick your preferred travel vibes, division, budget ceiling, days, travelers, and rooms to generate fresh AI matches.
+              </p>
+            </div>
+            {divisionFilter !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setDivisionFilter('All')}
+                className="rounded-full bg-[#F6FAF3] px-3.5 py-1.5 text-[13px] font-semibold text-[#2F6B2F] hover:bg-[#EAF7E6]"
+              >
+                Clear region filter ({divisionFilter})
+              </button>
+            )}
+          </div>
+
+          {/* Step 1: Travel Vibes */}
+          <div className="mt-5">
+            <span className="block text-[13px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+              1. Pick Travel Vibes &amp; Experiences
+            </span>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {VIBE_OPTIONS.map((vibe) => {
+                const active = selectedVibes.includes(vibe.id);
+                return (
+                  <button
+                    key={vibe.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedVibes((prev) =>
+                        active ? prev.filter((x) => x !== vibe.id) : [...prev, vibe.id],
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition ${
+                      active
+                        ? 'bg-[#2F6B2F] text-white shadow-sm'
+                        : 'border border-[#D5E6CF] bg-[#F6FAF3] text-[#1F2A1F] hover:bg-[#EAF7E6]'
+                    }`}
+                  >
+                    {active && <Check className="h-3.5 w-3.5 text-[#FFCB3D]" />}
+                    <span>{vibe.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step 2: Parameters Grid */}
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div>
+              <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                Budget (৳)
+              </label>
+              <input
+                type="number"
+                min={2000}
+                max={200000}
+                step={500}
+                value={customBudget}
+                onChange={(e) => setCustomBudget(Number(e.target.value) || 2000)}
+                className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                Days
+              </label>
+              <select
+                value={customDays}
+                onChange={(e) => setCustomDays(Number(e.target.value))}
+                className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 10].map((d) => (
+                  <option key={d} value={d}>
+                    {d} Day{d > 1 ? 's' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                Travelers
+              </label>
+              <select
+                value={customTravelers}
+                onChange={(e) => setCustomTravelers(Number(e.target.value))}
+                className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
+              >
+                {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((t) => (
+                  <option key={t} value={t}>
+                    {t} {t === 1 ? 'Person' : 'People'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                Rooms
+              </label>
+              <select
+                value={customRooms}
+                onChange={(e) => setCustomRooms(Number(e.target.value))}
+                className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
+              >
+                <option value={0}>Auto ({Math.ceil(customTravelers / 2)})</option>
+                {[1, 2, 3, 4, 5, 6].map((r) => (
+                  <option key={r} value={r}>
+                    {r} Room{r > 1 ? 's' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                From City
+              </label>
+              <select
+                value={customCity}
+                onChange={(e) => setCustomCity(e.target.value)}
+                className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
+              >
+                {CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                Month
+              </label>
+              <select
+                value={customMonth}
+                onChange={(e) => setCustomMonth(Number(e.target.value))}
+                className="h-11 w-full rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3] px-3.5 text-[14px] font-bold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] focus:bg-white"
+              >
+                {MONTH_NAMES.slice(1).map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Step 3: Optional Custom Request + Submit */}
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              value={customNote}
+              onChange={(e) => setCustomNote(e.target.value)}
+              placeholder="Optional note (e.g., quiet eco-resort, train only, kid-friendly, or any district)..."
+              className="h-12 flex-1 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-5 text-[14px] text-[#1F2A1F] placeholder:text-[#557945]/70 outline-none focus:border-[#2F6B2F] focus:bg-white"
+            />
+            <button
+              type="submit"
+              className="vromon-press inline-flex h-12 shrink-0 items-center justify-center gap-2.5 rounded-full bg-[#2F6B2F] px-6 text-[14px] font-bold text-white shadow-sm transition hover:bg-[#145219]"
+            >
+              <Sparkles className="h-4 w-4 text-[#FFCB3D]" />
+              <span>Update AI Recommendations</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </form>
+      )}
+
       {error && (
         <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-[14px] text-red-700">
           {error}
         </div>
       )}
 
-      {(budgetRelaxed || targetHint) && !loading && liveResults.length > 0 && (
+      {(budgetRelaxed || (targetHint && !discoverAll)) && !loading && liveResults.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#FFCB3D]/60 bg-[#FFF9E6] px-5 py-4 text-[14px] text-[#1F2A1F]">
           <div className="flex items-start gap-2.5">
             <Compass className="mt-0.5 h-5 w-5 shrink-0 text-[#9A6B00]" />
             <div>
-              {targetHint && (
+              {targetHint && !discoverAll && (
                 <p className="font-bold">
                   Focused on your requested destination: <span className="text-[#2F6B2F]">{targetHint}</span>
                 </p>
