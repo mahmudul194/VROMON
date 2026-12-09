@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowUpRight,
   Bell,
   BadgeCheck,
   Calendar,
@@ -13,9 +15,12 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Compass,
   Contact,
   KeyRound,
   Laptop,
+  LayoutDashboard,
+  LogOut,
   MailCheck,
   MapPin,
   Monitor,
@@ -28,6 +33,7 @@ import {
   Telescope,
   Trash2,
   User as UserIcon,
+  Wallet,
   X,
 } from 'lucide-react';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
@@ -105,12 +111,21 @@ const NOTIFICATION_ROWS: {
   },
 ];
 
-const NAV_ITEMS = [
-  { id: 'profile-section', label: 'Profile', icon: UserIcon },
-  { id: 'preferences-section', label: 'Preferences', icon: SlidersHorizontal },
-  { id: 'security-section', label: 'Security', icon: ShieldCheck },
-  { id: 'notifications-section', label: 'Notifications', icon: Bell },
-  { id: 'danger-section', label: 'Danger Zone', icon: AlertTriangle, danger: true },
+type TabId = 'overview' | 'profile' | 'preferences' | 'security' | 'notifications' | 'danger';
+
+const NAV_ITEMS: {
+  id: TabId;
+  label: string;
+  subtitle: string;
+  icon: typeof LayoutDashboard;
+  danger?: boolean;
+}[] = [
+  { id: 'overview', label: 'Overview', subtitle: 'Summary & quick stats', icon: LayoutDashboard },
+  { id: 'profile', label: 'Public Profile', subtitle: 'Identity, city & bio', icon: UserIcon },
+  { id: 'preferences', label: 'Travel & AI', subtitle: 'Budget & terrain fit', icon: SlidersHorizontal },
+  { id: 'security', label: 'Security', subtitle: 'Password & sessions', icon: ShieldCheck },
+  { id: 'notifications', label: 'Notifications', subtitle: 'Alerts & advisories', icon: Bell },
+  { id: 'danger', label: 'Danger Zone', subtitle: 'Delete account', icon: AlertTriangle, danger: true },
 ];
 
 interface FormState {
@@ -228,7 +243,8 @@ export default function ProfilePage() {
   const [justSaved, setJustSaved] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [avatarError, setAvatarError] = useState('');
-  const [activeSection, setActiveSection] = useState('profile-section');
+  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [mounted, setMounted] = useState(false);
   const [tripCount, setTripCount] = useState<number | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -246,6 +262,16 @@ export default function ProfilePage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setMounted(true);
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab') as TabId | null;
+      if (tabParam && NAV_ITEMS.some((item) => item.id === tabParam)) {
+        setActiveTab(tabParam);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (initial) setForm(initial);
   }, [initial]);
 
@@ -255,22 +281,6 @@ export default function ProfilePage() {
       .then((rows) => setTripCount(Array.isArray(rows) ? rows.length : 0))
       .catch(() => setTripCount(null));
   }, [user]);
-
-  // Highlight the sidebar item for the section currently in view.
-  useEffect(() => {
-    if (!form) return;
-    const onScroll = () => {
-      let current = NAV_ITEMS[0].id;
-      for (const item of NAV_ITEMS) {
-        const el = document.getElementById(item.id);
-        if (el && el.getBoundingClientRect().top <= 180) current = item.id;
-      }
-      setActiveSection(current);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [form]);
 
   const changedSections = useMemo(() => {
     if (!form || !initial) return [] as string[];
@@ -411,8 +421,14 @@ export default function ProfilePage() {
     }
   };
 
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const selectTab = (tab: TabId) => {
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (tab === 'overview') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', tab);
+      window.history.replaceState({}, '', url.toString());
+    }
   };
 
   if (loading || (user && !form)) {
@@ -439,6 +455,21 @@ export default function ProfilePage() {
   const session = describeSession();
   const SessionIcon = session.Icon;
   const avatarInitial = form.name.trim().charAt(0).toUpperCase() || 'V';
+  const firstName = form.name.trim().split(/\s+/)[0] || 'Explorer';
+  const enabledNotifyCount = Object.values(form.notify).filter(Boolean).length;
+  const completedChecks = [
+    Boolean(form.avatar),
+    Boolean(form.city),
+    form.bio.trim().length >= 8,
+    form.interests.length > 0,
+  ].filter(Boolean).length;
+  const profileCompletion = Math.round((completedChecks / 4) * 100);
+  const dirtyTabs: Partial<Record<TabId, boolean>> = {
+    profile: changedSections.includes('Profile'),
+    preferences: changedSections.includes('Preferences'),
+    notifications: changedSections.includes('Notifications'),
+  };
+  const activeNavMeta = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
   const memberSince = user.created_at
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : '—';
@@ -456,89 +487,389 @@ export default function ProfilePage() {
     );
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pb-40 pt-10 sm:px-6 lg:px-10">
-      {/* Page header */}
-      <header className="mb-10">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#145219] shadow-sm">
-          <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />
-          Account Settings &amp; Preferences
-        </span>
-        <h1 className="mt-4 text-[48px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#1F2A1F] md:text-[64px]">
-          Profile &amp; Settings
-        </h1>
-        <p className="mt-4 max-w-[640px] text-[16px] leading-relaxed text-[#41493E] md:text-[18px]">
-          Manage your explorer profile, AI recommendation parameters, security credentials, and
-          alert notifications across the Bengal landscape.
-        </p>
+    <div className="mx-auto max-w-[1280px] px-4 pb-32 pt-6 sm:px-6 lg:px-10">
+      {/* Compact Dashboard Header Bar */}
+      <header className="mb-6 flex flex-col justify-between gap-4 rounded-[28px] border border-[#D5E6CF]/80 bg-white px-6 py-5 shadow-soft sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF7E6] px-3 py-1 text-[#145219]">
+              <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />
+              Explorer Dashboard
+            </span>
+            <span>/</span>
+            <span className={activeNavMeta.danger ? 'text-[#BA1A1A]' : 'text-[#2F6B2F]'}>
+              {activeNavMeta.label}
+            </span>
+          </div>
+          <h1 className="mt-2 text-[26px] font-extrabold tracking-[-0.02em] text-[#1F2A1F] sm:text-[32px]">
+            {activeTab === 'overview' ? `Welcome back, ${firstName}` : activeNavMeta.label}
+          </h1>
+          <p className="mt-0.5 text-[14px] text-[#41493E]">
+            {activeTab === 'overview'
+              ? 'Manage your travel identity, AI preferences, account security, and alert controls from one workspace.'
+              : activeNavMeta.subtitle}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href="/trips"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-4 text-[14px] font-semibold text-[#1F2A1F] transition hover:bg-[#EAF7E6]"
+          >
+            <span>My Trips{tripCount !== null ? ` (${tripCount})` : ''}</span>
+          </Link>
+          <Link
+            href="/plan"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2F6B2F] px-4 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#145219]"
+          >
+            <Compass className="h-4 w-4 text-[#FFCB3D]" />
+            <span>Plan a Trip</span>
+          </Link>
+        </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left sticky sidebar */}
-        <aside className="lg:col-span-4 xl:col-span-3">
-          <div className="space-y-5 lg:sticky lg:top-28">
-            <div className="rounded-[28px] bg-white p-6 shadow-sm">
-              <div className="flex items-center gap-3.5">
+      {/* Mobile / Tablet Option Switcher */}
+      <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          const hasDirty = Boolean(dirtyTabs[item.id]);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => selectTab(item.id)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-semibold transition ${
+                active
+                  ? item.danger
+                    ? 'bg-[#BA1A1A] text-white'
+                    : 'bg-[#2F6B2F] text-white shadow-sm'
+                  : item.danger
+                    ? 'border border-[#FFDAD6] bg-white text-[#BA1A1A]'
+                    : 'border border-[#D5E6CF] bg-white text-[#1F2A1F]'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.label}</span>
+              {hasDirty && <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+        {/* Left Sticky Dashboard Sidebar */}
+        <aside className="hidden lg:block lg:col-span-3">
+          <div className="space-y-4 lg:sticky lg:top-24">
+            <div className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-5 shadow-soft">
+              {/* Compact Profile Header */}
+              <div className="flex items-center gap-3 border-b border-[#EEF5EC] pb-4">
                 <Avatar size="h-12 w-12 shrink-0" text="text-[18px]" />
-                <div className="min-w-0">
-                  <p className="truncate text-[16px] font-bold text-[#1F2A1F]">{user.name}</p>
-                  <p className="truncate text-[14px] text-[#557945]">{user.email}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-bold text-[#1F2A1F]">{user.name}</p>
+                  <p className="truncate text-[13px] text-[#557945]">{user.email}</p>
+                  {user.is_verified && (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#EAF7E6] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.04em] text-[#2F6B2F]">
+                      <BadgeCheck className="h-3 w-3" />
+                      Verified Explorer
+                    </span>
+                  )}
                 </div>
               </div>
 
-              <nav className="mt-6 space-y-1.5">
-                {NAV_ITEMS.map((item) => {
+              {/* Navigation Sections */}
+              <p className="mt-4 px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#557945]">
+                Workspace
+              </p>
+              <nav aria-label="Account dashboard sections" className="mt-2 space-y-1">
+                {NAV_ITEMS.filter((i) => !i.danger).map((item) => {
                   const Icon = item.icon;
-                  const active = activeSection === item.id;
+                  const active = activeTab === item.id;
+                  const hasDirty = Boolean(dirtyTabs[item.id]);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => scrollTo(item.id)}
-                      className={`flex w-full items-center gap-3 rounded-full px-5 py-3 text-[15px] font-semibold transition ${
+                      onClick={() => selectTab(item.id)}
+                      className={`flex w-full items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-[14px] font-semibold transition ${
                         active
-                          ? item.danger
-                            ? 'bg-[#FFDAD6] text-[#BA1A1A]'
-                            : 'bg-[#2F6B2F] text-white shadow-sm'
-                          : item.danger
-                            ? 'text-[#BA1A1A] hover:bg-[#FFDAD6]/50'
-                            : 'text-[#1F2A1F] hover:bg-[#F6FAF3]'
+                          ? 'bg-[#2F6B2F] text-white shadow-sm'
+                          : 'text-[#1F2A1F] hover:bg-[#F6FAF3]'
                       }`}
                     >
-                      <Icon className="h-[18px] w-[18px]" />
-                      {item.label}
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Icon className="h-[18px] w-[18px] shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {hasDirty && (
+                          <span
+                            title="Unsaved changes"
+                            className="h-2 w-2 rounded-full bg-[#FFCB3D]"
+                          />
+                        )}
+                        {item.id === 'notifications' && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              active ? 'bg-white/20 text-white' : 'bg-[#EEF5EC] text-[#2F6B2F]'
+                            }`}
+                          >
+                            {enabledNotifyCount}/4
+                          </span>
+                        )}
+                        {item.id === 'preferences' && form.interests.length > 0 && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              active ? 'bg-white/20 text-white' : 'bg-[#EEF5EC] text-[#2F6B2F]'
+                            }`}
+                          >
+                            {form.interests.length}
+                          </span>
+                        )}
+                      </span>
                     </button>
                   );
                 })}
               </nav>
+
+              <div className="my-4 border-t border-[#EEF5EC]" />
+
+              {/* Danger & Session Controls */}
+              <div className="space-y-1">
+                {NAV_ITEMS.filter((i) => i.danger).map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => selectTab(item.id)}
+                      className={`flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-[14px] font-semibold transition ${
+                        active
+                          ? 'bg-[#FFDAD6] text-[#BA1A1A]'
+                          : 'text-[#BA1A1A] hover:bg-[#FFDAD6]/45'
+                      }`}
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={openLogoutModal}
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-[14px] font-semibold text-[#41493E] transition hover:bg-[#F6FAF3] hover:text-[#1F2A1F]"
+                >
+                  <LogOut className="h-[18px] w-[18px] shrink-0" />
+                  <span>Log out</span>
+                </button>
+              </div>
             </div>
 
-            <div className="rounded-[24px] bg-[#F6FAF3] p-5 shadow-sm">
+            {/* Explorer Meta Card */}
+            <div className="rounded-[24px] border border-[#D5E6CF]/70 bg-[#F6FAF3] p-5">
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#2F6B2F]">
-                  Explorer Rank
+                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#2F6B2F]">
+                  Account Status
                 </span>
-                {user.is_verified && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[13px] font-semibold text-[#2F6B2F]">
-                    <BadgeCheck className="h-3.5 w-3.5" />
-                    Verified
-                  </span>
-                )}
+                <span className="text-[12px] font-semibold text-[#557945]">{profileCompletion}% Ready</span>
               </div>
-              <p className="mt-2 text-[16px] font-bold text-[#1F2A1F]">
-                {user.is_verified ? 'Verified Explorer' : 'New Explorer'}
-              </p>
-              <div className="mt-2 flex items-center gap-2 text-[14px] text-[#557945]">
-                <Calendar className="h-4 w-4" />
+              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#D5E6CF]">
+                <div
+                  className="h-full rounded-full bg-[#2F6B2F] transition-all duration-300"
+                  style={{ width: `${profileCompletion}%` }}
+                />
+              </div>
+              <div className="mt-3 flex items-center gap-2 text-[13px] text-[#557945]">
+                <Calendar className="h-4 w-4 shrink-0" />
                 <span>Member since {memberSince}</span>
               </div>
             </div>
           </div>
         </aside>
 
-        {/* Right stacked cards */}
-        <main className="flex flex-col gap-8 lg:col-span-8 xl:col-span-9">
-          {/* CARD 1: Public Profile */}
-          <section id="profile-section" className="scroll-mt-28 rounded-[28px] bg-white p-8 shadow-sm md:p-10">
+        {/* Right Active Workspace Panel — Renders ONLY Selected Option */}
+        <main key={activeTab} className="vromon-modal-in space-y-6 lg:col-span-9">
+          {/* OPTION 0: Overview Dashboard */}
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              {/* 4 KPI Summary Cards */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Link
+                  href="/trips"
+                  className="group rounded-[24px] border border-[#D5E6CF]/80 bg-white p-5 shadow-soft transition hover:border-[#2F6B2F]/40"
+                >
+                  <div className="flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                    <span>Saved Trips</span>
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
+                  <p className="mt-2 text-[30px] font-extrabold text-[#1F2A1F]">
+                    {tripCount ?? '—'}
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#557945]">View itineraries &amp; shared links</p>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('preferences')}
+                  className="group rounded-[24px] border border-[#D5E6CF]/80 bg-white p-5 text-left shadow-soft transition hover:border-[#2F6B2F]/40"
+                >
+                  <div className="flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                    <span>Default Budget</span>
+                    <Wallet className="h-4 w-4 text-[#2F6B2F]" />
+                  </div>
+                  <p className="mt-2 text-[28px] font-extrabold text-[#2F6B2F]">
+                    {formatMoney(form.budget)}
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#557945]">
+                    {form.currency} &bull; {form.units === 'metric' ? 'Metric' : 'Imperial'}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('profile')}
+                  className="group rounded-[24px] border border-[#D5E6CF]/80 bg-white p-5 text-left shadow-soft transition hover:border-[#2F6B2F]/40"
+                >
+                  <div className="flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                    <span>Departure Hub</span>
+                    <MapPin className="h-4 w-4 text-[#2F6B2F]" />
+                  </div>
+                  <p className="mt-2 truncate text-[26px] font-extrabold text-[#1F2A1F]">
+                    {form.city}
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#557945]">Used for transit fare &amp; time math</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('notifications')}
+                  className="group rounded-[24px] border border-[#D5E6CF]/80 bg-white p-5 text-left shadow-soft transition hover:border-[#2F6B2F]/40"
+                >
+                  <div className="flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                    <span>Active Alerts</span>
+                    <Bell className="h-4 w-4 text-[#9A6B00]" />
+                  </div>
+                  <p className="mt-2 text-[30px] font-extrabold text-[#1F2A1F]">
+                    {enabledNotifyCount}
+                    <span className="text-[16px] font-semibold text-[#557945]"> / 4</span>
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#557945]">Safety, weather &amp; route bulletins</p>
+                </button>
+              </div>
+
+              {/* 2-Column Workspace Snapshot */}
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                <div className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-6 shadow-soft sm:p-7 xl:col-span-7">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <Avatar size="h-16 w-16 shrink-0" text="text-[26px]" />
+                      <div className="min-w-0">
+                        <h2 className="truncate text-[20px] font-bold text-[#1F2A1F]">{form.name}</h2>
+                        <p className="text-[14px] text-[#557945]">
+                          Departs from {form.city}, Bangladesh
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('profile')}
+                      className="shrink-0 rounded-full bg-[#EAF7E6] px-4 py-2 text-[13px] font-bold text-[#145219] transition hover:bg-[#D5E6CF]"
+                    >
+                      Edit Profile
+                    </button>
+                  </div>
+
+                  <p className="mt-5 rounded-2xl bg-[#F6FAF3] p-4 text-[14px] leading-relaxed text-[#41493E]">
+                    {form.bio.trim() || 'No expedition bio added yet. Add a short intro in Public Profile so shared trips carry your travel vibe.'}
+                  </p>
+
+                  <div className="mt-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                        Selected Travel Affinities
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => selectTab('preferences')}
+                        className="text-[13px] font-semibold text-[#2F6B2F] hover:underline"
+                      >
+                        Customize
+                      </button>
+                    </div>
+                    {form.interests.length > 0 ? (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {form.interests.map((item) => (
+                          <span
+                            key={item}
+                            className="rounded-full bg-[#EEF5EC] px-3.5 py-1.5 text-[13px] font-semibold text-[#145219]"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-[14px] text-[#557945]">
+                        No terrain tags selected yet — add affinities to calibrate AI recommendations.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-4 rounded-[28px] border border-[#D5E6CF]/80 bg-white p-6 shadow-soft sm:p-7 xl:col-span-5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[18px] font-bold text-[#1F2A1F]">Session &amp; Shortcuts</h2>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('security')}
+                      className="text-[13px] font-semibold text-[#2F6B2F] hover:underline"
+                    >
+                      Security
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl bg-[#F6FAF3] p-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#2F6B2F] shadow-sm">
+                      <SessionIcon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-bold text-[#1F2A1F]">{session.device}</p>
+                      <p className="text-[12px] text-[#557945]">Current active session &bull; Encrypted</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <Link
+                      href="/plan"
+                      className="flex items-center justify-between rounded-2xl bg-[#EEF5EC] px-4 py-3 text-[14px] font-semibold text-[#1F2A1F] transition hover:bg-[#D5E6CF]"
+                    >
+                      <span>Start new AI trip recommendation</span>
+                      <ArrowUpRight className="h-4 w-4 text-[#2F6B2F]" />
+                    </Link>
+                    <Link
+                      href="/compare"
+                      className="flex items-center justify-between rounded-2xl bg-[#F6FAF3] px-4 py-3 text-[14px] font-semibold text-[#1F2A1F] transition hover:bg-[#EAF7E6]"
+                    >
+                      <span>Compare two Bangladesh destinations</span>
+                      <ArrowUpRight className="h-4 w-4 text-[#2F6B2F]" />
+                    </Link>
+                    <Link
+                      href="/explore"
+                      className="flex items-center justify-between rounded-2xl bg-[#F6FAF3] px-4 py-3 text-[14px] font-semibold text-[#1F2A1F] transition hover:bg-[#EAF7E6]"
+                    >
+                      <span>Browse all 64 district guides</span>
+                      <ArrowUpRight className="h-4 w-4 text-[#2F6B2F]" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* OPTION 1: Public Profile */}
+          {activeTab === 'profile' && (
+          <section className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-7 shadow-soft md:p-9">
             <div className="flex items-center gap-2.5">
               <Contact className="h-6 w-6 text-[#2F6B2F]" />
               <h2 className="text-[24px] font-semibold text-[#1F2A1F]">Public Profile</h2>
@@ -676,9 +1007,11 @@ export default function ProfilePage() {
               </div>
             </div>
           </section>
+          )}
 
-          {/* CARD 2: Travel & AI Preferences */}
-          <section id="preferences-section" className="scroll-mt-28 rounded-[28px] bg-white p-8 shadow-sm md:p-10">
+          {/* OPTION 2: Travel & AI Preferences */}
+          {activeTab === 'preferences' && (
+          <section className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-7 shadow-soft md:p-9">
             <div className="flex items-center gap-2.5">
               <Sparkles className="h-6 w-6 text-[#2F6B2F]" />
               <h2 className="text-[24px] font-semibold text-[#1F2A1F]">Travel &amp; AI Preferences</h2>
@@ -802,9 +1135,11 @@ export default function ProfilePage() {
               </div>
             </div>
           </section>
+          )}
 
-          {/* CARD 3: Security & Access */}
-          <section id="security-section" className="scroll-mt-28 rounded-[28px] bg-white p-8 shadow-sm md:p-10">
+          {/* OPTION 3: Security & Access */}
+          {activeTab === 'security' && (
+          <section className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-7 shadow-soft md:p-9">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="h-6 w-6 text-[#2F6B2F]" />
               <h2 className="text-[24px] font-semibold text-[#1F2A1F]">Security &amp; Access</h2>
@@ -956,9 +1291,11 @@ export default function ProfilePage() {
               </div>
             </div>
           </section>
+          )}
 
-          {/* CARD 4: Notification Alerts */}
-          <section id="notifications-section" className="scroll-mt-28 rounded-[28px] bg-white p-8 shadow-sm md:p-10">
+          {/* OPTION 4: Notification Alerts */}
+          {activeTab === 'notifications' && (
+          <section className="rounded-[28px] border border-[#D5E6CF]/80 bg-white p-7 shadow-soft md:p-9">
             <div className="flex items-center gap-2.5">
               <Bell className="h-6 w-6 text-[#2F6B2F]" />
               <h2 className="text-[24px] font-semibold text-[#1F2A1F]">Notification Alerts</h2>
@@ -1015,9 +1352,11 @@ export default function ProfilePage() {
               })}
             </div>
           </section>
+          )}
 
-          {/* CARD 5: Danger Zone */}
-          <section id="danger-section" className="scroll-mt-28 rounded-[28px] bg-[#FFDAD6]/40 p-8 shadow-sm md:p-10">
+          {/* OPTION 5: Danger Zone */}
+          {activeTab === 'danger' && (
+          <section className="rounded-[28px] border border-[#BA1A1A]/15 bg-[#FFDAD6]/35 p-7 shadow-soft md:p-9">
             <span className="inline-flex rounded-full bg-[#FFDAD6] px-3 py-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#BA1A1A]">
               Danger Zone
             </span>
@@ -1044,6 +1383,7 @@ export default function ProfilePage() {
               </button>
             </div>
           </section>
+          )}
         </main>
       </div>
 
@@ -1099,15 +1439,20 @@ export default function ProfilePage() {
         </aside>
       )}
 
-      {/* Delete account confirmation */}
-      {deleteOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1F2A1F]/50 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Delete account"
-        >
-          <div className="w-full max-w-md rounded-[28px] bg-white p-8 shadow-2xl">
+      {/* Delete account confirmation (portaled to body for full-viewport backdrop blur) */}
+      {mounted &&
+        deleteOpen &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDeleteOpen(false);
+            }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1F2A1F]/50 p-4 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete account"
+          >
+            <div className="vromon-modal-in w-full max-w-md rounded-[28px] bg-white p-8 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FFDAD6] text-[#BA1A1A]">
                 <Trash2 className="h-6 w-6" />
@@ -1159,8 +1504,9 @@ export default function ProfilePage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
