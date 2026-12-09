@@ -52,6 +52,18 @@ function LoginInner() {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
+      if (res?.user?.role === 'ADMIN') {
+        localStorage.setItem('vromon_admin_token', res.access_token);
+        localStorage.setItem('vromon_admin_user', JSON.stringify(res.user));
+        localStorage.removeItem('vromon_token');
+        const nextUrl = searchParams.get('next');
+        if (nextUrl && nextUrl.startsWith('/admin') && !nextUrl.startsWith('//')) {
+          router.replace(nextUrl);
+        } else {
+          router.replace('/admin');
+        }
+        return;
+      }
       setSession(res.access_token, res.user);
       const nextUrl = searchParams.get('next');
       if (nextUrl && nextUrl.startsWith('/') && nextUrl !== '/' && !nextUrl.startsWith('//')) {
@@ -371,7 +383,7 @@ function LoginInner() {
               <span>Continue with Google</span>
             </a>
 
-            <div className="mt-7 pt-2 text-center">
+            <div className="mt-7 space-y-2.5 pt-2 text-center">
               <p className="text-[14px] text-[#557945]">
                 New to VROMON?{' '}
                 <Link
@@ -379,6 +391,15 @@ function LoginInner() {
                   className="ml-1 font-bold text-[#145219] transition-colors hover:text-[#2F6B2F] hover:underline"
                 >
                   Create account
+                </Link>
+              </p>
+              <p className="text-[13px] text-[#557945]">
+                System administrator?{' '}
+                <Link
+                  href="/admin/login"
+                  className="ml-1 font-semibold text-[#2F6B2F] hover:underline"
+                >
+                  Open Admin Portal
                 </Link>
               </p>
             </div>

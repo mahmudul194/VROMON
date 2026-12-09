@@ -11,9 +11,15 @@ export function Navbar() {
   const router = useRouter();
   const { user, logout, logoutModalOpen, openLogoutModal, closeLogoutModal } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hasAdminSession, setHasAdminSession] = useState(false);
 
   const isLanding = pathname === '/';
   const isAdminRoute = pathname?.startsWith('/admin');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setHasAdminSession(Boolean(localStorage.getItem('vromon_admin_token')));
+  }, [pathname, user]);
 
   const navLinks = isLanding
     ? [
@@ -133,6 +139,15 @@ export function Navbar() {
             </div>
           ) : (
             <>
+              {hasAdminSession && (
+                <Link
+                  href="/admin"
+                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D5E6CF] bg-[#EAF7E6] px-4 text-[14px] font-bold text-[#145219] transition hover:bg-[#D5E6CF]"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#2F6B2F]" />
+                  <span>Admin Console</span>
+                </Link>
+              )}
               <Link
                 href="/login"
                 className="whitespace-nowrap px-3 py-2 text-[15px] font-semibold text-[#1F2A1F] hover:opacity-75"

@@ -108,6 +108,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const res = await apiFetch<{ user: AuthUser }>('/auth/me');
+      if (res.user?.role === 'ADMIN') {
+        localStorage.setItem('vromon_admin_token', token);
+        localStorage.setItem('vromon_admin_user', JSON.stringify(res.user));
+        localStorage.removeItem('vromon_token');
+        setUser(null);
+        if (
+          typeof window !== 'undefined' &&
+          (window.location.pathname === '/plan' || window.location.pathname === '/profile')
+        ) {
+          window.location.replace('/admin');
+        }
+        return;
+      }
       setUser(res.user);
       persistIdentity(res.user);
     } catch (err: any) {
@@ -138,6 +151,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setSession = useCallback(
     (token: string, nextUser: AuthUser) => {
+      if (nextUser?.role === 'ADMIN') {
+        localStorage.setItem('vromon_admin_token', token);
+        localStorage.setItem('vromon_admin_user', JSON.stringify(nextUser));
+        localStorage.removeItem('vromon_token');
+        setUser(null);
+        setSessionExpired(false);
+        setLoggedOutNotice(false);
+        return;
+      }
       localStorage.setItem('vromon_token', token);
       setUser(nextUser);
       persistIdentity(nextUser);
