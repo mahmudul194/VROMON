@@ -4,10 +4,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
+  Calendar,
   ChevronRight,
   Clock,
+  Minus,
+  Plus,
   ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -82,6 +86,9 @@ export default function PlanPage() {
   const [startingCity, setStartingCity] = useState('Dhaka');
 
   const [recentSearches, setRecentSearches] = useState<SearchPreset[]>([]);
+  const [presetApplied, setPresetApplied] = useState(false);
+  const [showDaysModal, setShowDaysModal] = useState(false);
+  const [modalDays, setModalDays] = useState(3);
 
   useEffect(() => {
     if (!user) return;
@@ -123,24 +130,29 @@ export default function PlanPage() {
     setDays(p.days);
     setTravelMonth(p.month);
     setStartingCity(p.city);
+    setPresetApplied(true);
   };
 
-  const handlePlan = (e: React.FormEvent) => {
-    e.preventDefault();
+  const hasExplicitDuration = (text: string) =>
+    /(\b\d+|\bone|\btwo|\bthree|\bfour|\bfive|\bsix|\bseven|\bek|\bekta|\bdui|\bduita|\bduta|\btin|\btinta|\bchar|\bcharta|\bpach|\bpachta)\s*[-\s]?(?:day|days|din|diner|night|nights|raat|rat|rater)\b|\bweekend\b|\bday trip\b|\bsingle day\b|\bweek\b/i.test(
+      text,
+    );
+
+  const navigateWithPlan = (chosenDays: number) => {
     const activeMonthLabel = MONTHS.find((m) => m.num === travelMonth)?.full || 'December';
     const finalWishes =
       wishes.trim() ||
-      `Best places in Bangladesh for ${travelers} traveler${travelers > 1 ? 's' : ''} over ${days} day${days > 1 ? 's' : ''} in ${activeMonthLabel} under ${budget} BDT`;
+      `Best places in Bangladesh for ${travelers} traveler${travelers > 1 ? 's' : ''} over ${chosenDays} day${chosenDays > 1 ? 's' : ''} in ${activeMonthLabel} under ${budget} BDT`;
 
     if (typeof window !== 'undefined') {
       try {
         const entry: SearchPreset = {
           title: finalWishes.slice(0, 42) + (finalWishes.length > 42 ? '...' : ''),
-          subtitle: `${days}d • ${travelers}p • ৳${budget.toLocaleString()}`,
+          subtitle: `${chosenDays}d • ${travelers}p • ৳${budget.toLocaleString()}`,
           wishes: finalWishes,
           budget,
           travelers,
-          days,
+          days: chosenDays,
           month: travelMonth,
           city: startingCity,
         };
@@ -155,12 +167,23 @@ export default function PlanPage() {
       wishes: finalWishes,
       budget: String(budget),
       travelers: String(travelers),
-      days: String(days),
+      days: String(chosenDays),
       travel_month: String(travelMonth),
       starting_city: startingCity,
       has_holiday: 'false',
     });
     router.push(`/results?${params.toString()}`);
+  };
+
+  const handlePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = wishes.trim();
+    if (trimmed && !presetApplied && !hasExplicitDuration(trimmed)) {
+      setModalDays(days || 3);
+      setShowDaysModal(true);
+      return;
+    }
+    navigateWithPlan(days);
   };
 
   const sidebarList = recentSearches.length > 0 ? recentSearches : PRESET_SCENARIOS;
@@ -195,7 +218,10 @@ export default function PlanPage() {
               <textarea
                 rows={4}
                 value={wishes}
-                onChange={(e) => setWishes(e.target.value)}
+                onChange={(e) => {
+                  setWishes(e.target.value);
+                  setPresetApplied(false);
+                }}
                 placeholder="Describe your trip — e.g. 'Plan a tour in Cumilla for me, my wife, and 2 kids with 10k budget' or 'Quiet hill place in December under 15k'..."
                 className="w-full resize-none bg-transparent text-[16px] font-normal leading-relaxed text-[#1F2A1F] placeholder-[#557945]/75 focus:outline-none"
               />
@@ -289,6 +315,112 @@ export default function PlanPage() {
           </div>
         </aside>
       </div>
+
+      {/* Missing-Days Clarifying Modal */}
+      {showDaysModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="missing-days-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2A1F]/45 px-4 backdrop-blur-sm"
+        >
+          <div className="vromon-modal-in w-full max-w-md rounded-[28px] border border-[#D5E6CF] bg-white p-6 shadow-ambient sm:p-7">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EAF7E6] text-[#2F6B2F]">
+                  <Calendar className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                    Quick Clarification
+                  </span>
+                  <h2 id="missing-days-title" className="text-[20px] font-extrabold text-[#1F2A1F]">
+                    How many days is your trip?
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDaysModal(false)}
+                aria-label="Close modal"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F6FAF3] text-[#41493E] hover:bg-[#EAF7E6]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-3 text-[14px] leading-relaxed text-[#41493E]">
+              You didn&apos;t tell us how many days you plan to travel. Pick your trip length so we can calculate exact hotel nights, food totals, and daily sightseeing stops.
+            </p>
+
+            {/* Quick Select Pills */}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 7].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setModalDays(d)}
+                  className={`rounded-full px-4 py-2 text-[14px] font-bold transition ${
+                    modalDays === d
+                      ? 'bg-[#2F6B2F] text-white shadow-sm'
+                      : 'border border-[#D5E6CF] bg-[#F6FAF3] text-[#1F2A1F] hover:bg-[#EAF7E6]'
+                  }`}
+                >
+                  {d} {d === 1 ? 'Day' : 'Days'}
+                </button>
+              ))}
+            </div>
+
+            {/* Fine-Tune Stepper */}
+            <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#E5F0E0] bg-[#EEF5EC] px-4 py-3">
+              <span className="text-[14px] font-bold text-[#1F2A1F]">Custom duration</span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setModalDays((d) => Math.max(1, d - 1))}
+                  aria-label="Decrease days"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1F2A1F] shadow-sm hover:bg-[#D5E6CF]"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="min-w-[60px] text-center text-[16px] font-extrabold text-[#145219]">
+                  {modalDays} {modalDays === 1 ? 'day' : 'days'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setModalDays((d) => Math.min(15, d + 1))}
+                  aria-label="Increase days"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1F2A1F] shadow-sm hover:bg-[#D5E6CF]"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowDaysModal(false)}
+                className="h-11 rounded-full border border-[#D5E6CF] px-5 text-[14px] font-bold text-[#41493E] hover:bg-[#F6FAF3]"
+              >
+                Edit prompt
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDays(modalDays);
+                  setShowDaysModal(false);
+                  navigateWithPlan(modalDays);
+                }}
+                className="vromon-press inline-flex h-11 items-center gap-2 rounded-full bg-[#2F6B2F] px-5 text-[14px] font-bold text-white shadow-sm hover:bg-[#145219]"
+              >
+                <span>Generate {modalDays}-Day Plan</span>
+                <ArrowRight className="h-4 w-4 text-[#FFCB3D]" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

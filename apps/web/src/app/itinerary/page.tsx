@@ -98,6 +98,7 @@ function ItineraryInner() {
   const score = Number(searchParams.get('score') || 88);
   const budget = Number(searchParams.get('budget') || 10000);
   const travelers = Number(searchParams.get('travelers') || 2);
+  const rooms = Number(searchParams.get('rooms') || 0);
   const month = Number(searchParams.get('month') || 12);
   const city = searchParams.get('city') || 'Dhaka';
 
@@ -120,6 +121,7 @@ function ItineraryInner() {
           usable_hours: usableHours,
           starting_city: city,
           travelers,
+          ...(rooms > 0 ? { rooms } : {}),
           budget,
           travel_month: month,
         }),
@@ -132,7 +134,7 @@ function ItineraryInner() {
       })
       .catch(() => setItinerary(null))
       .finally(() => setLoading(false));
-  }, [destId, days, usableHours, city, travelers, budget, month]);
+  }, [destId, days, usableHours, city, travelers, rooms, budget, month]);
 
   const logistics = itinerary?.logistics;
   const breakdown = logistics?.cost_breakdown;

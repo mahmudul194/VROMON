@@ -15,6 +15,7 @@ const GenerateItinerarySchema = z.object({
   usable_hours: z.number().min(4).max(200),
   starting_city: z.string().trim().min(1).max(60).optional(),
   travelers: z.number().int().min(1).max(30).optional(),
+  rooms: z.number().int().min(1).max(20).optional(),
   budget: z.number().min(500).max(500000).optional(),
   travel_month: z.number().int().min(1).max(12).optional(),
 });
@@ -70,6 +71,7 @@ export class ItinerariesService {
       budget: effectiveBudget,
       travelers,
       days: input.days,
+      roomsNeeded: input.rooms,
       oneWayFarePerPerson: selectedTransport.fare_per_person,
       hotelCostPerRoomNight: hotelRatePerNight,
       foodCostPerPersonDay: foodPerPersonDay,

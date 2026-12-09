@@ -187,4 +187,34 @@ describe('@vromon/shared pure calculators', () => {
     expect(cosineSimilarity([1, 0], [1, 0])).toBeCloseTo(1);
     expect(cosineSimilarity([1, 0], [0, 1])).toBeCloseTo(0);
   });
+
+  test('Explicit roomsNeeded overrides default Math.ceil(travelers / 2) for family/group sharing 1 room', () => {
+    const defaultRooms = calculateBudgetFeasibility({
+      budget: 50000,
+      travelers: 5,
+      days: 3,
+      oneWayFarePerPerson: 900,
+      hotelCostPerRoomNight: 4000,
+      foodCostPerPersonDay: 650,
+      localFeesPerPerson: 800,
+    });
+    expect(defaultRooms.cost_breakdown.rooms_needed).toBe(3);
+    expect(defaultRooms.cost_breakdown.hotel_stay).toBe(24000);
+
+    const sharedSingleRoom = calculateBudgetFeasibility({
+      budget: 50000,
+      travelers: 5,
+      days: 3,
+      roomsNeeded: 1,
+      oneWayFarePerPerson: 900,
+      hotelCostPerRoomNight: 4000,
+      foodCostPerPersonDay: 650,
+      localFeesPerPerson: 800,
+    });
+    expect(sharedSingleRoom.cost_breakdown.rooms_needed).toBe(1);
+    expect(sharedSingleRoom.cost_breakdown.hotel_stay).toBe(8000);
+    expect(sharedSingleRoom.cost_breakdown.total_cost).toBeLessThan(
+      defaultRooms.cost_breakdown.total_cost,
+    );
+  });
 });

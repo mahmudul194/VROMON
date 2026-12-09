@@ -64,6 +64,14 @@ export class RecommendationsService {
       !respectExplicit && intent.inferred_days && intent.inferred_days > 0
         ? intent.inferred_days
         : input.days;
+    const effectiveRooms =
+      respectExplicit && input.rooms && input.rooms > 0
+        ? input.rooms
+        : intent.inferred_rooms && intent.inferred_rooms > 0
+          ? intent.inferred_rooms
+          : input.rooms && input.rooms > 0
+            ? input.rooms
+            : undefined;
 
     const normalizeText = (s: string) =>
       s
@@ -130,6 +138,7 @@ export class RecommendationsService {
         budget: effectiveBudget,
         travelers: effectiveTravelers,
         days: effectiveDays,
+        roomsNeeded: effectiveRooms,
         oneWayFarePerPerson: selectedTransport.fare_per_person,
         hotelCostPerRoomNight: Number(dest.hotel_cost_per_room_night),
         foodCostPerPersonDay: Number(dest.food_cost_per_person_day),
@@ -392,6 +401,7 @@ export class RecommendationsService {
         budget: effectiveBudget,
         travelers: effectiveTravelers,
         days: effectiveDays,
+        rooms: effectiveRooms || Math.ceil(effectiveTravelers / 2),
       },
       budget_mode: budgetMode,
       intent,

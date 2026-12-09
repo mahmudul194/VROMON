@@ -64,6 +64,7 @@ export function calculateBudgetFeasibility(params: {
   budget: number;
   travelers: number;
   days: number;
+  roomsNeeded?: number;
   oneWayFarePerPerson: number;
   hotelCostPerRoomNight: number;
   foodCostPerPersonDay: number;
@@ -77,6 +78,7 @@ export function calculateBudgetFeasibility(params: {
     budget,
     travelers,
     days,
+    roomsNeeded: explicitRooms,
     oneWayFarePerPerson,
     hotelCostPerRoomNight,
     foodCostPerPersonDay,
@@ -84,7 +86,8 @@ export function calculateBudgetFeasibility(params: {
   } = params;
 
   const roundTripTransport = Math.round(oneWayFarePerPerson * 2 * travelers);
-  const roomsNeeded = Math.ceil(travelers / 2);
+  const roomsNeeded =
+    explicitRooms && explicitRooms >= 1 ? Math.round(explicitRooms) : Math.ceil(travelers / 2);
   const nights = Math.max(0, days - 1);
   const hotelStay = Math.round(roomsNeeded * nights * hotelCostPerRoomNight);
   const foodTotal = Math.round(travelers * days * foodCostPerPersonDay);

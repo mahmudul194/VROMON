@@ -259,6 +259,7 @@ Return ONLY valid JSON with these exact keys:
   "inferred_budget": number | null,
   "inferred_travelers": number | null,
   "inferred_days": number | null,
+  "inferred_rooms": number | null,
   "detected_tags": string[],
   "detected_mood": string,
   "seasonal_hints": string[],
@@ -270,16 +271,20 @@ Return ONLY valid JSON with these exact keys:
   }
 }
 
-Counting rule for travelers: "wife and two kids" or "husband and 2 children" means 4 total travelers (user + spouse + 2 kids).
+Counting rule for travelers: "wife and two kids" or "ami amar wife and duita baccha" means 4 total travelers (user + spouse + 2 kids).
+Counting rule for rooms: if the user explicitly says how many rooms they need (e.g., "we all stay in 1 room", "ekta room ei thakte parbo", "just 1 double-bed room", "2 rooms"), set "inferred_rooms" to that integer; otherwise null. Do NOT confuse "duita bed" (2 beds inside 1 room) with 2 rooms!
 Known Bangladesh destinations list (return the exact canonical string from this list whenever a place/city/district is named, or null if open-ended):
 ${knownDestinationNames.join(', ')}
 
 Examples:
 1) Input: "quiet hill place with tea gardens, good in winter, under 15,000 taka for two people"
-   -> {"target_destination_hint": null, "inferred_budget": 15000, "inferred_travelers": 2, "inferred_days": null, "detected_tags": ["hills", "tea-gardens", "quiet", "winter-optimal"], "detected_mood": "tranquil", "seasonal_hints": ["winter"], "user_questions": { "asks_places": false, "asks_food": false, "asks_budget_sufficiency": true, "asks_hotel_rates": false }}
+   -> {"target_destination_hint": null, "inferred_budget": 15000, "inferred_travelers": 2, "inferred_days": null, "inferred_rooms": null, "detected_tags": ["hills", "tea-gardens", "quiet", "winter-optimal"], "detected_mood": "tranquil", "seasonal_hints": ["winter"], "user_questions": { "asks_places": false, "asks_food": false, "asks_budget_sufficiency": true, "asks_hotel_rates": false }}
 
 2) Input: "hey i want to go to khulna what are the places to see around, what kind of food i can explore there, i have 10k budget will it be suffecient and we are 2 people where can we stay what are the hotel price rates"
-   -> {"target_destination_hint": "Khulna", "inferred_budget": 10000, "inferred_travelers": 2, "inferred_days": null, "detected_tags": ["food", "city", "heritage", "river"], "detected_mood": "cultural-food", "seasonal_hints": [], "user_questions": { "asks_places": true, "asks_food": true, "asks_budget_sufficiency": true, "asks_hotel_rates": true }}
+   -> {"target_destination_hint": "Khulna", "inferred_budget": 10000, "inferred_travelers": 2, "inferred_days": null, "inferred_rooms": null, "detected_tags": ["food", "city", "heritage", "river"], "detected_mood": "cultural-food", "seasonal_hints": [], "user_questions": { "asks_places": true, "asks_food": true, "asks_budget_sufficiency": true, "asks_hotel_rates": true }}
+
+3) Input: "ami amar wife and duita baccha niye sajek jabo shobai ekta room ei thakte parbo"
+   -> {"target_destination_hint": "Sajek Valley", "inferred_budget": null, "inferred_travelers": 4, "inferred_days": null, "inferred_rooms": 1, "detected_tags": ["hills", "nature", "family"], "detected_mood": "family-friendly", "seasonal_hints": [], "user_questions": { "asks_places": false, "asks_food": false, "asks_budget_sufficiency": true, "asks_hotel_rates": true }}
 
 User Query: "${wishes}"`;
 
@@ -313,20 +318,39 @@ User Query: "${wishes}"`;
     if (kMatch) inferredBudget = Math.round(parseFloat(kMatch[1]) * 1000);
     else if (numMatch) inferredBudget = parseInt(numMatch[1].replace(/,/g, ''), 10);
 
-    // Helper for small English number words
+    // Helper for small English & Banglish number words
     const wordToNum: Record<string, number> = {
-      one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+      one: 1,
+      two: 2,
+      three: 3,
+      four: 4,
+      five: 5,
+      six: 6,
+      seven: 7,
+      eight: 8,
+      ek: 1,
+      ekta: 1,
+      ekti: 1,
+      dui: 2,
+      duita: 2,
+      duta: 2,
+      tin: 3,
+      tinta: 3,
+      char: 4,
+      charta: 4,
+      pach: 5,
+      pachta: 5,
     };
     const parseCount = (tok: string) =>
       /^\d+$/.test(tok) ? parseInt(tok, 10) : wordToNum[tok] || 0;
 
-    // Match travelers accurately including family phrases
+    // Match travelers accurately including English & Banglish family phrases
     let inferredTravelers: number | null = null;
     const familyMatch = lower.match(
-      /(?:wife|husband|partner|spouse)\s+(?:and|&|with)\s+(\d+|one|two|three|four|five)\s+(?:kid|kids|child|children)/,
+      /(?:wife|husband|partner|spouse)\s+(?:and|ar|&|with|niye)\s+(?:amar\s+)?(\d+|one|two|three|four|five|ekta|duita|duta|tinta|charta|pachta|ek|dui|tin|char|pach)\s*(?:ta\s+)?(?:kid|kids|child|children|baccha|bacha|chelemeye|sontan)/,
     );
     const groupMatch = lower.match(
-      /(\d+|one|two|three|four|five|six|seven|eight)\s+(?:people|person|persons|traveler|travelers|travellers|friends|members)/,
+      /(\d+|one|two|three|four|five|six|seven|eight|duita|duta|tinta|charta|pachta|dui|tin|char|pach)\s*(?:ta\s+)?(?:people|person|persons|traveler|travelers|travellers|friends|members|jon)\b/,
     );
     const familySizeMatch = lower.match(/family\s+of\s+(\d+)/);
     if (familyMatch) {
@@ -337,16 +361,32 @@ User Query: "${wishes}"`;
       inferredTravelers = parseCount(groupMatch[1]);
     } else if (lower.includes('wife') || lower.includes('husband') || lower.includes('couple')) {
       inferredTravelers = 2;
-    } else if (lower.includes('solo') || lower.includes('alone')) {
+    } else if (lower.includes('solo') || lower.includes('alone') || lower.includes('ekai')) {
       inferredTravelers = 1;
     }
 
-    // Match trip days if explicitly stated
+    // Match trip days if explicitly stated (English or Banglish)
     let inferredDays: number | null = null;
-    const daysMatch = lower.match(/(\d+|one|two|three|four|five|six|seven)\s*[-\s]?(?:day|days)\b/);
-    if (daysMatch) inferredDays = parseCount(daysMatch[1]);
-    else if (lower.includes('weekend')) inferredDays = 2;
+    const daysMatch = lower.match(
+      /(\d+|one|two|three|four|five|six|seven|ek|dui|tin|char|pach|ekta|duita|tinta)\s*[-\s]?(?:day|days|din|diner|night|nights|raat|rat|rater)\b/,
+    );
+    if (daysMatch) {
+      const count = parseCount(daysMatch[1]);
+      inferredDays = /night|raat|rat|rater/.test(daysMatch[0]) ? count + 1 : count;
+    } else if (lower.includes('weekend')) inferredDays = 2;
     else if (lower.includes('day trip')) inferredDays = 1;
+
+    // Match explicit room count (e.g. "1 room", "ekta room ei thakbo", "2 rooms") without confusing beds for rooms
+    let inferredRooms: number | null = null;
+    const roomMatch = lower.match(
+      /(\d+|one|two|three|four|five|ekta|ekti|ek|duita|duta|dui|tinta|tin|charta|char|single)\s*(?:ta\s+)?rooms?\b/,
+    );
+    if (roomMatch) {
+      inferredRooms =
+        roomMatch[1] === 'single' ? 1 : parseCount(roomMatch[1]) || 1;
+    } else if (/shobai\s+ekta\s+room|all\s+(?:stay\s+)?in\s+1\s+room|same\s+room/.test(lower)) {
+      inferredRooms = 1;
+    }
 
     // Match tags
     const tagMap: Record<string, string[]> = {
@@ -373,6 +413,7 @@ User Query: "${wishes}"`;
       inferred_budget: inferredBudget,
       inferred_travelers: inferredTravelers,
       inferred_days: inferredDays,
+      inferred_rooms: inferredRooms,
       detected_tags: detectedTags.length > 0 ? detectedTags : ['nature', 'sightseeing'],
       detected_mood:
         lower.includes('kids') || lower.includes('family') || lower.includes('wife')

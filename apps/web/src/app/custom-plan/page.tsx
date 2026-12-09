@@ -75,23 +75,27 @@ function CustomPlanInner() {
   const rawWishes = searchParams.get('wishes')?.trim() || '';
 
   const initialQuery = useMemo(
-    () => ({
-      wishes: rawWishes,
-      budget: Number(searchParams.get('budget') || 15000),
-      travelers: Number(searchParams.get('travelers') || 2),
-      days: Number(searchParams.get('days') || 2),
-      travel_month: Number(searchParams.get('travel_month') || 12),
-      starting_city: searchParams.get('starting_city') || 'Dhaka',
-      has_holiday: searchParams.get('has_holiday') === 'true',
-      respect_explicit_params: searchParams.get('respect_explicit_params') === 'true',
-    }),
+    () => {
+      const roomsParam = Number(searchParams.get('rooms') || 0);
+      return {
+        wishes: rawWishes,
+        budget: Number(searchParams.get('budget') || 15000),
+        travelers: Number(searchParams.get('travelers') || 2),
+        days: Number(searchParams.get('days') || 2),
+        ...(roomsParam > 0 ? { rooms: roomsParam } : {}),
+        travel_month: Number(searchParams.get('travel_month') || 12),
+        starting_city: searchParams.get('starting_city') || 'Dhaka',
+        has_holiday: searchParams.get('has_holiday') === 'true',
+        respect_explicit_params: searchParams.get('respect_explicit_params') === 'true',
+      };
+    },
     [searchParams, rawWishes],
   );
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [baseTarget, setBaseTarget] = useState<RecommendationItem | null>(null);
-  const [effectiveQuery, setEffectiveQuery] = useState(initialQuery);
+  const [effectiveQuery, setEffectiveQuery] = useState<any>(initialQuery);
   const [budgetMode, setBudgetMode] = useState<'estimate' | 'constrained'>('constrained');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
@@ -99,6 +103,9 @@ function CustomPlanInner() {
   const [sliderBudget, setSliderBudget] = useState(initialQuery.budget);
   const [ctrlDays, setCtrlDays] = useState(initialQuery.days);
   const [ctrlTravelers, setCtrlTravelers] = useState(initialQuery.travelers);
+  const [ctrlRooms, setCtrlRooms] = useState(
+    initialQuery.rooms || Math.ceil(initialQuery.travelers / 2),
+  );
   const [ctrlMonth, setCtrlMonth] = useState(initialQuery.travel_month);
   const [ctrlCity, setCtrlCity] = useState(initialQuery.starting_city);
 
@@ -123,6 +130,9 @@ function CustomPlanInner() {
       setSliderBudget(res.query.budget);
       setCtrlDays(res.query.days);
       setCtrlTravelers(res.query.travelers);
+      setCtrlRooms(
+        res.query.rooms || primary?.cost_breakdown?.rooms_needed || Math.ceil(res.query.travelers / 2),
+      );
       setCtrlMonth(res.query.travel_month);
       setCtrlCity(res.query.starting_city);
     }
@@ -198,6 +208,7 @@ function CustomPlanInner() {
         usable_hours: baseTarget.usable_hours,
         starting_city: effectiveQuery.starting_city,
         travelers: effectiveQuery.travelers,
+        rooms: baseTarget.cost_breakdown?.rooms_needed || effectiveQuery.rooms,
         budget: effectiveQuery.budget,
         travel_month: effectiveQuery.travel_month,
       }),
@@ -220,6 +231,7 @@ function CustomPlanInner() {
     effectiveQuery.days,
     effectiveQuery.starting_city,
     effectiveQuery.travelers,
+    effectiveQuery.rooms,
     effectiveQuery.budget,
     effectiveQuery.travel_month,
   ]);
@@ -230,6 +242,7 @@ function CustomPlanInner() {
       budget: String(sliderBudget),
       travelers: String(ctrlTravelers),
       days: String(ctrlDays),
+      rooms: String(ctrlRooms),
       travel_month: String(ctrlMonth),
       starting_city: ctrlCity,
       has_holiday: String(Boolean(effectiveQuery.has_holiday)),
@@ -352,6 +365,7 @@ function CustomPlanInner() {
     sliderBudget !== effectiveQuery.budget ||
     ctrlDays !== effectiveQuery.days ||
     ctrlTravelers !== effectiveQuery.travelers ||
+    ctrlRooms !== (effectiveQuery.rooms || liveItem.cost_breakdown.rooms_needed) ||
     ctrlMonth !== effectiveQuery.travel_month ||
     ctrlCity !== effectiveQuery.starting_city;
 
@@ -423,7 +437,7 @@ function CustomPlanInner() {
           </button>
 
           <Link
-            href={`/itinerary?destId=${liveItem.destination_id}&days=${effectiveQuery.days}&usable=${liveItem.usable_hours}&totalCost=${liveItem.cost_breakdown.total_cost}&status=${encodeURIComponent(liveItem.feasibility_status)}&score=${liveItem.scores.final_score}&budget=${sliderBudget}&travelers=${effectiveQuery.travelers}&month=${effectiveQuery.travel_month}&city=${encodeURIComponent(effectiveQuery.starting_city)}`}
+            href={`/itinerary?destId=${liveItem.destination_id}&days=${effectiveQuery.days}&usable=${liveItem.usable_hours}&totalCost=${liveItem.cost_breakdown.total_cost}&status=${encodeURIComponent(liveItem.feasibility_status)}&score=${liveItem.scores.final_score}&budget=${sliderBudget}&travelers=${effectiveQuery.travelers}&rooms=${liveItem.cost_breakdown.rooms_needed}&month=${effectiveQuery.travel_month}&city=${encodeURIComponent(effectiveQuery.starting_city)}`}
             className="vromon-press inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2F6B2F] px-5 text-[14px] font-bold text-white shadow-sm transition hover:bg-[#145219]"
           >
             <span>Printable Day Plan</span>
@@ -507,6 +521,9 @@ function CustomPlanInner() {
             </span>
             <span className="rounded-full border border-[#D5E6CF] bg-white px-3.5 py-1">
               {effectiveQuery.travelers} traveler{effectiveQuery.travelers > 1 ? 's' : ''}
+            </span>
+            <span className="rounded-full border border-[#D5E6CF] bg-white px-3.5 py-1">
+              {liveItem.cost_breakdown.rooms_needed} room{liveItem.cost_breakdown.rooms_needed > 1 ? 's' : ''}
             </span>
             <span className="rounded-full border border-[#D5E6CF] bg-white px-3.5 py-1">
               {effectiveQuery.days} day{effectiveQuery.days > 1 ? 's' : ''}
@@ -979,16 +996,16 @@ function CustomPlanInner() {
                 </div>
               </div>
 
-              {/* Starting City & Month */}
-              <div className="mt-3 grid grid-cols-2 gap-3">
+              {/* Starting City, Month & Rooms */}
+              <div className="mt-3 grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
                     From
                   </label>
                   <select
                     value={ctrlCity}
                     onChange={(e) => setCtrlCity(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#D5E6CF] bg-[#F6FAF3] px-3 text-[14px] font-bold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-[#D5E6CF] bg-[#F6FAF3] px-2.5 text-[13px] font-bold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
                   >
                     {CITIES.map((c) => (
                       <option key={c} value={c}>
@@ -999,13 +1016,13 @@ function CustomPlanInner() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[13px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
                     Month
                   </label>
                   <select
                     value={ctrlMonth}
                     onChange={(e) => setCtrlMonth(Number(e.target.value))}
-                    className="h-10 w-full rounded-xl border border-[#D5E6CF] bg-[#F6FAF3] px-3 text-[14px] font-bold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-[#D5E6CF] bg-[#F6FAF3] px-2.5 text-[13px] font-bold text-[#1F2A1F] focus:border-[#2F6B2F] focus:outline-none"
                   >
                     {MONTH_NAMES.slice(1).map((m, idx) => (
                       <option key={m} value={idx + 1}>
@@ -1013,6 +1030,31 @@ function CustomPlanInner() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[12px] font-semibold uppercase tracking-[0.06em] text-[#557945]">
+                    Rooms
+                  </label>
+                  <div className="flex h-10 items-center justify-between rounded-xl border border-[#D5E6CF] bg-[#F6FAF3] px-2">
+                    <button
+                      type="button"
+                      onClick={() => setCtrlRooms((r) => Math.max(1, r - 1))}
+                      aria-label="Decrease rooms"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1F2A1F] shadow-sm hover:bg-[#EAF7E6]"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="text-[14px] font-extrabold text-[#1F2A1F]">{ctrlRooms}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCtrlRooms((r) => Math.min(20, r + 1))}
+                      aria-label="Increase rooms"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1F2A1F] shadow-sm hover:bg-[#EAF7E6]"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
