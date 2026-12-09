@@ -785,15 +785,6 @@ function ResultsInner() {
           >
             New AI Prompt
           </Link>
-          {compareIds.length >= 2 && (
-            <Link
-              href={comparePageHref}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FFCB3D] px-5 text-[14px] font-extrabold text-[#1F2A1F] shadow-sm hover:opacity-95"
-            >
-              <GitCompare className="h-4 w-4" />
-              Compare ({compareIds.length})
-            </Link>
-          )}
         </div>
       </div>
 
@@ -851,6 +842,7 @@ function ResultsInner() {
                   const id = Number(e.target.value);
                   if (id && !compareIds.includes(id) && compareIds.length < 4) {
                     setCompareIds((prev) => [...prev, id]);
+                    setDestSearchFilter('');
                   }
                 }}
                 disabled={compareIds.length >= 4}
@@ -1681,21 +1673,23 @@ function ResultsInner() {
         </div>
       </div>
 
-      {/* Floating Bottom Compare Dock (Stitch 08_results) */}
-      {compareIds.length > 0 && (
+      {/* Floating Bottom Compare Dock (shown only when top Compare Builder is collapsed) */}
+      {!builderOpen && compareIds.length > 0 && (
         <div className="fixed bottom-5 left-1/2 z-40 flex w-[92%] max-w-2xl -translate-x-1/2 items-center justify-between gap-3 rounded-full border border-white/15 bg-[#1F2A1F]/95 px-5 py-3 text-white shadow-2xl backdrop-blur-md">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[14px] font-bold text-[#D5E6CF]">
-              Compare ({compareIds.length}/3):
+              Compare ({compareIds.length}/4):
             </span>
             {compareIds.map((id) => {
-              const found = baseResults.find((r) => r.destination_id === id);
+              const found =
+                directoryDestinations.find((d) => d.destination_id === id) ||
+                baseResults.find((r) => r.destination_id === id);
               return (
                 <span
                   key={id}
                   className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold"
                 >
-                  {found?.name || `#${id}`}
+                  {found?.name || 'Destination'}
                   <button
                     type="button"
                     onClick={() => toggleCompare(id)}
@@ -1719,7 +1713,7 @@ function ResultsInner() {
             </button>
             {compareIds.length >= 2 ? (
               <Link
-                href={`/compare?ids=${compareIds.join(',')}&budget=${sliderBudget}&travelers=${effectiveQuery.travelers}&days=${effectiveQuery.days}&month=${effectiveQuery.travel_month}&city=${encodeURIComponent(effectiveQuery.starting_city)}`}
+                href={comparePageHref}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#FFCB3D] px-4 text-[14px] font-extrabold text-[#1F2A1F]"
               >
                 Compare Now
