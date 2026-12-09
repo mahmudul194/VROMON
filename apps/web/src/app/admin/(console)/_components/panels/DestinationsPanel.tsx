@@ -468,10 +468,10 @@ export default function AdminDestinationsPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
+                <table className="w-full min-w-[780px] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-[#E5F0E0]">
-                        <th className={`${thClass} w-[76px]`}>Photo</th>
+                        <th className={`${thClass} w-[72px]`}>Photo</th>
                         <th className={thClass}>Destination Name</th>
                         <th className={thClass}>Region</th>
                         <th className={thClass}>Tags &amp; Tier</th>
@@ -491,8 +491,8 @@ export default function AdminDestinationsPage() {
                               isSelected ? 'bg-[#E5F0E0]/60' : 'hover:bg-[#F6FAF3]'
                             }`}
                           >
-                            <td className="px-4 py-3.5">
-                              <div className="h-14 w-14 overflow-hidden rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3]">
+                            <td className="px-3 py-3.5 align-middle">
+                              <div className="h-12 w-12 overflow-hidden rounded-2xl border border-[#D5E6CF] bg-[#F6FAF3]">
                                 <img
                                   src={d.image_url || '/images/destinations/sajek-valley.jpg'}
                                   alt={d.name}
@@ -500,27 +500,27 @@ export default function AdminDestinationsPage() {
                                 />
                               </div>
                             </td>
-                            <td className="px-4 py-3.5">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[15px] font-bold text-[#1F2A1F]">
+                            <td className="min-w-[200px] px-3 py-3.5 align-middle">
+                              <div className="flex items-center gap-2">
+                                <span className="truncate text-[15px] font-bold text-[#1F2A1F]">
                                   {d.name}
                                 </span>
                                 {isSelected && (
-                                  <span className="rounded-full bg-[#2F6B2F] px-2.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-white">
+                                  <span className="shrink-0 rounded-full bg-[#2F6B2F] px-2.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-white">
                                     Editing
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[14px] text-[#557945]">{d.district}</p>
+                              <p className="text-[13px] text-[#557945]">{d.district}</p>
                             </td>
-                            <td className="px-4 py-3.5 whitespace-nowrap">
+                            <td className="px-3 py-3.5 align-middle whitespace-nowrap">
                               <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#1F2A1F]">
-                                <MapPin className="h-4 w-4 text-[#2F6B2F]" />
+                                <MapPin className="h-4 w-4 shrink-0 text-[#2F6B2F]" />
                                 <span>{d.division}</span>
                               </div>
                             </td>
-                            <td className="px-4 py-3.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
+                            <td className="px-3 py-3.5 align-middle whitespace-nowrap">
+                              <div className="flex flex-nowrap items-center gap-1.5">
                                 <StatusPill
                                   tone={
                                     d.cost_level === 'Low'
@@ -529,23 +529,24 @@ export default function AdminDestinationsPage() {
                                         ? 'warning'
                                         : 'neutral'
                                   }
+                                  className="px-2.5 py-0.5 text-[12px]"
                                 >
                                   {d.cost_level}
                                 </StatusPill>
                                 {(d.tags || []).slice(0, 2).map((tag) => (
                                   <span
                                     key={tag}
-                                    className="rounded-full bg-[#F6FAF3] px-3 py-1 text-[14px] font-medium text-[#41493E]"
+                                    className="whitespace-nowrap rounded-full border border-[#E5F0E0] bg-[#F6FAF3] px-2.5 py-0.5 text-[12px] font-medium text-[#41493E]"
                                   >
                                     {tag}
                                   </span>
                                 ))}
                               </div>
                             </td>
-                            <td className="px-4 py-3.5 whitespace-nowrap text-[14px] text-[#41493E]">
+                            <td className="px-3 py-3.5 align-middle whitespace-nowrap text-[13px] text-[#41493E]">
                               {updated.primary || 'Seeded'}
                             </td>
-                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                            <td className="px-3 py-3.5 text-right align-middle whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
