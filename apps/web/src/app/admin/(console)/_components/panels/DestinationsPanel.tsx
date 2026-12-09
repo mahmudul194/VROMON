@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -122,26 +123,36 @@ export default function AdminDestinationsPage() {
   const [showImageInput, setShowImageInput] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<AdminDestination | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadDestinations = useCallback(async (selectFirstOnDesktop = false) => {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (panelMode === 'closed') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setPanelMode('closed');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [panelMode]);
+
+  const loadDestinations = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const list = await adminApiFetch<AdminDestination[]>('/admin/destinations');
       setDestinations(list);
-      if (
-        selectFirstOnDesktop &&
-        list.length > 0 &&
-        typeof window !== 'undefined' &&
-        window.innerWidth >= 1280
-      ) {
-        setForm(toFormState(list[0]));
-        setPanelMode('edit');
-      }
     } catch (err) {
       setError(errorMessage(err, 'Unable to load destinations catalog.'));
     } finally {
@@ -150,7 +161,7 @@ export default function AdminDestinationsPage() {
   }, []);
 
   useEffect(() => {
-    loadDestinations(true);
+    loadDestinations();
   }, [loadDestinations]);
 
   const divisions = useMemo(
@@ -377,89 +388,87 @@ export default function AdminDestinationsPage() {
         </Notice>
       )}
 
-      <div className="flex flex-col items-start gap-6 xl:flex-row">
-        {/* LEFT MAIN ZONE */}
-        <div className="min-w-0 flex-1 space-y-5">
-          {/* Filter Controls & Tag Pills */}
-          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative min-w-[230px] flex-1 sm:flex-initial">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#557945]" />
-                <input
-                  type="text"
-                  value={localSearch}
-                  onChange={(e) => setLocalSearch(e.target.value)}
-                  placeholder="Search destination, district, tag..."
-                  className="h-11 w-full rounded-full border border-[#D5E6CF] bg-white pl-11 pr-4 text-[14px] font-medium text-[#1F2A1F] outline-none focus:border-[#2F6B2F]"
-                />
-              </div>
-
-              <select
-                value={divisionFilter}
-                onChange={(e) => setDivisionFilter(e.target.value)}
-                aria-label="Filter by division"
-                className="h-11 rounded-full border border-[#D5E6CF] bg-white px-4 text-[14px] font-semibold text-[#1F2A1F] outline-none focus:border-[#2F6B2F]"
-              >
-                {divisions.map((div) => (
-                  <option key={div} value={div}>
-                    {div === 'All' ? 'All Regions' : div}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={costFilter}
-                onChange={(e) => setCostFilter(e.target.value)}
-                aria-label="Filter by cost tier"
-                className="h-11 rounded-full border border-[#D5E6CF] bg-white px-4 text-[14px] font-semibold text-[#1F2A1F] outline-none focus:border-[#2F6B2F]"
-              >
-                <option value="All">Cost Tier</option>
-                <option value="Low">Low Cost</option>
-                <option value="Medium">Medium Cost</option>
-                <option value="High">High Cost</option>
-              </select>
+      <div className="space-y-5">
+        {/* Full-Width Filter Controls & Tag Pills */}
+        <div className="flex flex-col justify-between gap-3 rounded-[24px] border border-[#D5E6CF]/70 bg-white/75 p-4 backdrop-blur-sm xl:flex-row xl:items-center">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[240px] flex-1 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#557945]" />
+              <input
+                type="text"
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                placeholder="Search destination, district, tag..."
+                className="h-10 w-full rounded-full border border-[#D5E6CF] bg-white pl-11 pr-4 text-[14px] font-medium text-[#1F2A1F] outline-none focus:border-[#2F6B2F]"
+              />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={divisionFilter}
+              onChange={(e) => setDivisionFilter(e.target.value)}
+              aria-label="Filter by division"
+              className="h-10 rounded-full border border-[#D5E6CF] bg-white px-4 text-[14px] font-semibold text-[#1F2A1F] outline-none focus:border-[#2F6B2F]"
+            >
+              {divisions.map((div) => (
+                <option key={div} value={div}>
+                  {div === 'All' ? 'All Regions' : div}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={costFilter}
+              onChange={(e) => setCostFilter(e.target.value)}
+              aria-label="Filter by cost tier"
+              className="h-10 rounded-full border border-[#D5E6CF] bg-white px-4 text-[14px] font-semibold text-[#1F2A1F] outline-none focus:border-[#2F6B2F]"
+            >
+              <option value="All">Cost Tier</option>
+              <option value="Low">Low Cost</option>
+              <option value="Medium">Medium Cost</option>
+              <option value="High">High Cost</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTagFilter('All')}
+              className={`inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition ${
+                tagFilter === 'All'
+                  ? 'bg-[#2F6B2F] text-white shadow-sm'
+                  : 'border border-[#D5E6CF] bg-white text-[#41493E] hover:bg-[#F6FAF3]'
+              }`}
+            >
+              {tagFilter === 'All' && <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />}
+              <span>All ({destinations.length})</span>
+            </button>
+            {topTags.map(([tag, count]) => (
               <button
+                key={tag}
                 type="button"
-                onClick={() => setTagFilter('All')}
-                className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition ${
-                  tagFilter === 'All'
+                onClick={() => setTagFilter(tagFilter === tag ? 'All' : tag)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition ${
+                  tagFilter === tag
                     ? 'bg-[#2F6B2F] text-white shadow-sm'
                     : 'border border-[#D5E6CF] bg-white text-[#41493E] hover:bg-[#F6FAF3]'
                 }`}
               >
-                {tagFilter === 'All' && <span className="h-2 w-2 rounded-full bg-[#FFCB3D]" />}
-                <span>All ({destinations.length})</span>
+                <span>
+                  {tag} ({count})
+                </span>
               </button>
-              {topTags.map(([tag, count]) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setTagFilter(tagFilter === tag ? 'All' : tag)}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition ${
-                    tagFilter === tag
-                      ? 'bg-[#2F6B2F] text-white shadow-sm'
-                      : 'border border-[#D5E6CF] bg-white text-[#41493E] hover:bg-[#F6FAF3]'
-                  }`}
-                >
-                  <span>
-                    {tag} ({count})
-                  </span>
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
+        </div>
 
-          {/* Destinations Table */}
-          <Card className="p-6">
-            {filtered.length === 0 ? (
-              <EmptyRow>No destinations match your active filters.</EmptyRow>
-            ) : (
-              <>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[740px] border-collapse text-left">
+        {/* Full-Width Destinations Table */}
+        <Card className="overflow-hidden p-4 sm:p-6">
+          {filtered.length === 0 ? (
+            <EmptyRow>No destinations match your active filters.</EmptyRow>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
                     <thead>
                       <tr className="border-b border-[#E5F0E0]">
                         <th className={`${thClass} w-[76px]`}>Photo</th>
@@ -587,12 +596,24 @@ export default function AdminDestinationsPage() {
                 />
               </>
             )}
-          </Card>
-        </div>
+        </Card>
+      </div>
 
-        {/* RIGHT ZONE: Floating Stitch #24 Edit / Add Panel */}
-        {panelMode !== 'closed' && form && (
-          <aside className="w-full shrink-0 overflow-hidden rounded-[24px] border border-[#D5E6CF] bg-white shadow-ambient xl:sticky xl:top-24 xl:flex xl:max-h-[calc(100vh-120px)] xl:w-[440px] xl:flex-col">
+      {/* RIGHT SLIDE-OVER DRAWER: Edit / Add Destination (portaled for full-screen blur & zero table squash) */}
+      {mounted &&
+        panelMode !== 'closed' &&
+        form &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPanelMode('closed');
+            }}
+            className="fixed inset-0 z-[100] flex justify-end bg-[#1F2A1F]/40 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label={panelMode === 'create' ? 'Add Destination' : 'Edit Destination'}
+          >
+            <aside className="vromon-drawer-in flex h-full w-full max-w-[490px] flex-col border-l border-[#D5E6CF] bg-white shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-[#E5F0E0] px-6 py-5">
               <div>
                 <div className="flex items-center gap-2.5">
@@ -892,8 +913,9 @@ export default function AdminDestinationsPage() {
               </PrimaryButton>
             </div>
           </aside>
+        </div>,
+          document.body,
         )}
-      </div>
 
       <ConfirmDialog
         open={!!deleteTarget}
