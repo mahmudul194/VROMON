@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowUpRight,
   Bell,
@@ -21,18 +21,42 @@ import {
 import { adminApiFetch } from '@/lib/api';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { PageTransition } from '@/components/MotionPrimitives';
-import { AdminContext } from './_components/AdminContext';
+import { AdminContext, type AdminTab, VALID_ADMIN_TABS } from './_components/AdminContext';
 import { initialOf, type AdminIdentity, type HealthReport } from './_components/admin-utils';
 
-const NAV_ITEMS = [
-  { href: '/admin', label: 'Overview', icon: LayoutGrid, exact: true },
-  { href: '/admin/destinations', label: 'Destinations', icon: Compass, exact: false },
-  { href: '/admin/transport', label: 'Transport Tariffs', icon: Train, exact: false },
-  { href: '/admin/climate', label: 'Climate and Crowd', icon: CloudSun, exact: false },
-  { href: '/admin/import', label: 'Dataset Import', icon: CloudUpload, exact: false },
-  { href: '/admin/logs', label: 'Ingestion Logs', icon: FileText, exact: false },
-  { href: '/admin/users', label: 'Users', icon: Users, exact: false },
-] as const;
+const NAV_ITEMS: { id: AdminTab; href: string; label: string; icon: typeof LayoutGrid }[] = [
+  { id: 'overview', href: '/admin?tab=overview', label: 'Overview', icon: LayoutGrid },
+  { id: 'destinations', href: '/admin?tab=destinations', label: 'Destinations', icon: Compass },
+  { id: 'transport', href: '/admin?tab=transport', label: 'Transport Tariffs', icon: Train },
+  { id: 'climate', href: '/admin?tab=climate', label: 'Climate and Crowd', icon: CloudSun },
+  { id: 'import', href: '/admin?tab=import', label: 'Dataset Import', icon: CloudUpload },
+  { id: 'logs', href: '/admin?tab=logs', label: 'Ingestion Logs', icon: FileText },
+  { id: 'users', href: '/admin?tab=users', label: 'Users', icon: Users },
+];
+
+function AdminTabUrlSync({
+  pathname,
+  onTabChange,
+}: {
+  pathname: string | null;
+  onTabChange: (tab: AdminTab) => void;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (pathname !== '/admin') return;
+    const raw = searchParams.get('tab') as AdminTab | null;
+    if (raw && VALID_ADMIN_TABS.includes(raw)) {
+      onTabChange(raw);
+    } else {
+      onTabChange('overview');
+      router.replace('/admin?tab=overview', { scroll: false });
+    }
+  }, [pathname, searchParams, onTabChange, router]);
+
+  return null;
+}
 
 export default function AdminConsoleLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -40,8 +64,17 @@ export default function AdminConsoleLayout({ children }: { children: React.React
 
   const [admin, setAdmin] = useState<AdminIdentity | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [activeTab, setActiveTabState] = useState<AdminTab>('overview');
   const [search, setSearch] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const setActiveTab = useCallback(
+    (tab: AdminTab) => {
+      setActiveTabState(tab);
+      router.push(`/admin?tab=${tab}`, { scroll: false });
+    },
+    [router],
+  );
 
   const [health, setHealth] = useState<HealthReport | null>(null);
   const [apiLatencyMs, setApiLatencyMs] = useState<number | null>(null);
@@ -125,6 +158,8 @@ export default function AdminConsoleLayout({ children }: { children: React.React
       admin
         ? {
             admin,
+            activeTab,
+            setActiveTab,
             search,
             setSearch,
             health,
@@ -135,7 +170,18 @@ export default function AdminConsoleLayout({ children }: { children: React.React
             logout,
           }
         : null,
-    [admin, search, health, apiLatencyMs, healthLoading, healthError, refreshHealth, logout],
+    [
+      admin,
+      activeTab,
+      setActiveTab,
+      search,
+      health,
+      apiLatencyMs,
+      healthLoading,
+      healthError,
+      refreshHealth,
+      logout,
+    ],
   );
 
   if (checkingAuth || !admin || !contextValue) {
@@ -149,10 +195,10 @@ export default function AdminConsoleLayout({ children }: { children: React.React
   const adminInitial = initialOf(admin.name);
   const systemsHealthy = !healthError && (!health || health.status === 'ok');
 
-  const isNavActive = (href: string, exact: boolean) => {
+  const isNavActive = (id: AdminTab) => {
     if (!pathname) return false;
-    if (exact) return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
+    if (pathname === '/admin') return activeTab === id;
+    return pathname === `/admin/${id}` || pathname.startsWith(`/admin/${id}/`);
   };
 
   const renderSidebarContent = () => (
@@ -160,7 +206,7 @@ export default function AdminConsoleLayout({ children }: { children: React.React
       <div>
         {/* Top 72px Brand Bar */}
         <div className="flex h-[72px] items-center justify-between border-b border-[#1F2A1F]/[0.07] px-5">
-          <Link href="/admin" className="flex items-center">
+          <Link href="/admin?tab=overview" className="flex items-center">
             <img
               src="/vromon_logo.png"
               alt="VROMON"
@@ -182,11 +228,15 @@ export default function AdminConsoleLayout({ children }: { children: React.React
         <nav className="flex flex-col gap-1.5 px-4" aria-label="Admin console navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = isNavActive(item.href, item.exact);
+            const active = isNavActive(item.id);
             return (
               <Link
-                key={item.href}
+                key={item.id}
                 href={item.href}
+                onClick={() => {
+                  setActiveTabState(item.id);
+                  setMobileNavOpen(false);
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`flex h-12 items-center gap-3 rounded-full px-4 text-[15px] transition-all ${
                   active
@@ -242,6 +292,9 @@ export default function AdminConsoleLayout({ children }: { children: React.React
 
   return (
     <AdminContext.Provider value={contextValue}>
+      <Suspense fallback={null}>
+        <AdminTabUrlSync pathname={pathname} onTabChange={setActiveTabState} />
+      </Suspense>
       <div className="min-h-screen bg-[#E5F0E0] text-[#1F2A1F]">
         {/* Desktop Fixed 260px Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] border-r border-[#1F2A1F]/[0.07] bg-white shadow-[2px_0_24px_rgba(31,42,31,0.04)] lg:block">
@@ -326,7 +379,7 @@ export default function AdminConsoleLayout({ children }: { children: React.React
               </button>
 
               <Link
-                href="/admin/logs"
+                href="/admin?tab=logs"
                 title="View ingestion and activity logs"
                 aria-label="View ingestion and activity logs"
                 className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#D5E6CF] bg-[#F6FAF3] text-[#41493E] transition hover:bg-[#E5F0E0] hover:text-[#1F2A1F]"
@@ -348,7 +401,9 @@ export default function AdminConsoleLayout({ children }: { children: React.React
         {/* Main Content Area */}
         <div className="lg:pl-[260px]">
           <div className="mx-auto w-full max-w-[1600px] p-6 xl:p-8">
-            <PageTransition transitionKey={pathname ?? 'admin'}>{children}</PageTransition>
+            <PageTransition transitionKey={pathname === '/admin' ? `admin-${activeTab}` : pathname ?? 'admin'}>
+              {children}
+            </PageTransition>
           </div>
         </div>
       </div>

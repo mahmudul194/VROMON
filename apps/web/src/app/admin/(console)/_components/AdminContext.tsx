@@ -3,8 +3,29 @@
 import { createContext, useContext } from 'react';
 import type { AdminIdentity, HealthReport } from './admin-utils';
 
+export type AdminTab =
+  | 'overview'
+  | 'destinations'
+  | 'transport'
+  | 'climate'
+  | 'import'
+  | 'logs'
+  | 'users';
+
+export const VALID_ADMIN_TABS: readonly AdminTab[] = [
+  'overview',
+  'destinations',
+  'transport',
+  'climate',
+  'import',
+  'logs',
+  'users',
+] as const;
+
 export interface AdminContextValue {
   admin: AdminIdentity;
+  activeTab: AdminTab;
+  setActiveTab: (tab: AdminTab) => void;
   search: string;
   setSearch: (value: string) => void;
   health: HealthReport | null;

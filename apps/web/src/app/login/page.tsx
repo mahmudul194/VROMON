@@ -60,7 +60,7 @@ function LoginInner() {
         if (nextUrl && nextUrl.startsWith('/admin') && !nextUrl.startsWith('//')) {
           router.replace(nextUrl);
         } else {
-          router.replace('/admin');
+          router.replace('/admin?tab=overview');
         }
         return;
       }

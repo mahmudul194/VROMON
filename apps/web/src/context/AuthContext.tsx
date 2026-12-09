@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           typeof window !== 'undefined' &&
           (window.location.pathname === '/plan' || window.location.pathname === '/profile')
         ) {
-          window.location.replace('/admin');
+          window.location.replace('/admin?tab=overview');
         }
         return;
       }

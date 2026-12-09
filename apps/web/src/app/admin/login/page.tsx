@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
     adminApiFetch<{ user: { role: string } }>('/auth/me')
       .then((res) => {
         if (res?.user?.role === 'ADMIN') {
-          router.replace('/admin');
+          router.replace('/admin?tab=overview');
         }
       })
       .catch(() => {
@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
       });
       localStorage.setItem('vromon_admin_token', res.access_token);
       localStorage.setItem('vromon_admin_user', JSON.stringify(res.user));
-      router.push('/admin');
+      router.push('/admin?tab=overview');
     } catch (err: any) {
       setError(
         err?.message || 'Invalid administrator credentials. Please verify your email and password.',
