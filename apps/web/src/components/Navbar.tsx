@@ -56,6 +56,11 @@ export function Navbar() {
 
   const confirmLogout = () => {
     logout();
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('vromon_admin_token');
+      localStorage.removeItem('vromon_admin_user');
+    }
+    setHasAdminSession(false);
     router.push('/logged-out');
   };
 
@@ -121,7 +126,26 @@ export function Navbar() {
                     alt={user.name}
                     className="h-8 w-8 rounded-full object-cover"
                   />
-                ) : (
+                ) : hasAdminSession ? (
+              <div className="mt-auto flex flex-col gap-3">
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#EAF7E6] px-5 text-[15px] font-bold text-[#145219]"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#2F6B2F]" />
+                  <span>Admin Console</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={requestLogout}
+                  className="flex h-14 items-center justify-center gap-2 rounded-full border border-[#D5E6CF] bg-white text-[15px] font-bold text-[#1F2A1F]"
+                >
+                  <LogOut className="h-4 w-4 text-[#9A6B00]" />
+                  <span>Log out</span>
+                </button>
+              </div>
+            ) : (
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFCB3D] font-extrabold text-[#1F2A1F]">
                     {initial}
                   </span>
@@ -137,17 +161,27 @@ export function Navbar() {
                 <LogOut className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
+          ) : hasAdminSession ? (
+            <div className="flex items-center gap-2.5">
+              <Link
+                href="/admin"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-[#D5E6CF] bg-[#EAF7E6] px-4 text-[14px] font-bold text-[#145219] transition hover:bg-[#D5E6CF]"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#2F6B2F]" />
+                <span>Admin Console</span>
+              </Link>
+              <button
+                type="button"
+                onClick={requestLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D5E6CF] bg-white text-[#41493E] transition-colors hover:bg-[#FFF6D6] hover:text-[#9A6B00]"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
           ) : (
             <>
-              {hasAdminSession && (
-                <Link
-                  href="/admin"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D5E6CF] bg-[#EAF7E6] px-4 text-[14px] font-bold text-[#145219] transition hover:bg-[#D5E6CF]"
-                >
-                  <ShieldCheck className="h-4 w-4 text-[#2F6B2F]" />
-                  <span>Admin Console</span>
-                </Link>
-              )}
               <Link
                 href="/login"
                 className="whitespace-nowrap px-3 py-2 text-[15px] font-semibold text-[#1F2A1F] hover:opacity-75"
@@ -309,6 +343,25 @@ export function Navbar() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFCB3D] text-[14px] font-extrabold text-[#1F2A1F]">
                     {initial}
                   </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={requestLogout}
+                  className="flex h-14 items-center justify-center gap-2 rounded-full border border-[#D5E6CF] bg-white text-[15px] font-bold text-[#1F2A1F]"
+                >
+                  <LogOut className="h-4 w-4 text-[#9A6B00]" />
+                  <span>Log out</span>
+                </button>
+              </div>
+            ) : hasAdminSession ? (
+              <div className="mt-auto flex flex-col gap-3">
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex h-14 items-center justify-center gap-2 rounded-full bg-[#EAF7E6] px-5 text-[15px] font-bold text-[#145219]"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#2F6B2F]" />
+                  <span>Admin Console</span>
                 </Link>
                 <button
                   type="button"
