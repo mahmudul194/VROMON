@@ -43,17 +43,19 @@ export class RecommendationsService {
       this.aiService.generateQueryEmbedding(input.wishes),
     ]);
 
-    // Apply inferred parameters whenever the user explicitly stated numbers in their prompt text
+    // Apply inferred parameters from prompt ONLY on initial open-prompt evaluation;
+    // when user tunes sliders/steppers on /custom-plan (respect_explicit_params), honor their updated inputs.
+    const respectExplicit = Boolean(input.respect_explicit_params);
     const effectiveBudget =
-      intent.inferred_budget && intent.inferred_budget > 0
+      !respectExplicit && intent.inferred_budget && intent.inferred_budget > 0
         ? intent.inferred_budget
         : input.budget;
     const effectiveTravelers =
-      intent.inferred_travelers && intent.inferred_travelers > 0
+      !respectExplicit && intent.inferred_travelers && intent.inferred_travelers > 0
         ? intent.inferred_travelers
         : input.travelers;
     const effectiveDays =
-      intent.inferred_days && intent.inferred_days > 0
+      !respectExplicit && intent.inferred_days && intent.inferred_days > 0
         ? intent.inferred_days
         : input.days;
 

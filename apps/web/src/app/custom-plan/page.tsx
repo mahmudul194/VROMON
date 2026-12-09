@@ -79,6 +79,7 @@ function CustomPlanInner() {
       travel_month: Number(searchParams.get('travel_month') || 12),
       starting_city: searchParams.get('starting_city') || 'Dhaka',
       has_holiday: searchParams.get('has_holiday') === 'true',
+      respect_explicit_params: searchParams.get('respect_explicit_params') === 'true',
     }),
     [searchParams, rawWishes],
   );
@@ -226,6 +227,7 @@ function CustomPlanInner() {
       travel_month: String(ctrlMonth),
       starting_city: ctrlCity,
       has_holiday: String(Boolean(effectiveQuery.has_holiday)),
+      respect_explicit_params: 'true',
     });
     router.push(`/custom-plan?${params.toString()}`);
   };
@@ -339,6 +341,7 @@ function CustomPlanInner() {
   const photoCredit = getPhotoCredit(liveItem.name, liveItem.district);
   const delta = sliderBudget - liveItem.cost_breakdown.total_cost;
   const paramsChanged =
+    sliderBudget !== effectiveQuery.budget ||
     ctrlDays !== effectiveQuery.days ||
     ctrlTravelers !== effectiveQuery.travelers ||
     ctrlMonth !== effectiveQuery.travel_month ||

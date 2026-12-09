@@ -25,6 +25,7 @@ export const TripQueryInputSchema = z.object({
   travel_month: z.number().int().min(1).max(12),
   starting_city: z.string().min(2),
   has_holiday: z.boolean().default(false),
+  respect_explicit_params: z.boolean().optional(),
 });
 export type TripQueryInput = z.infer<typeof TripQueryInputSchema>;
 

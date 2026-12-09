@@ -468,7 +468,7 @@ User Query: "${wishes}"`;
       .join('\n\n');
 
     const prompt = `You are VROMON's grounded travel advisor speaking directly to the traveler ("you", "your"). Write one entry in "reasons" for EVERY Destination ID provided below (3-4 crisp factual sentences each).
-STRICT RULES: Use ONLY numbers and attractions provided below. Never invent prices, travel times, or spots. Never use internal enum words like "Discard" or "discarded", and never write meta-phrases like "You should suggest". No emojis.
+STRICT RULES: Use ONLY numbers and attractions provided below. Never invent prices, travel times, or spots. Never use internal enum words like "Discard" or "discarded", and never write meta-phrases like "You should suggest". If the calculated trip parameters (budget ৳${items[0]?.budget}, ${items[0]?.days} days, ${items[0]?.travelers} travelers) differ from numbers typed in the original query, ALWAYS follow the verified parameters below. No emojis.
 If the user asked for places to visit or planning, ALWAYS name 2-4 verified attractions from that destination's list and explain clearly how the ৳${items[0]?.budget} budget compares to its itemized cost (transport + rooms + food), or recommend trimming trip length or raising budget when total cost exceeds ৳${items[0]?.budget}.
 Return ONLY valid JSON matching: { "reasons": [{ "destination_id": number, "reason": string }] }
 
@@ -521,6 +521,7 @@ ${contextBlocks}`;
 
 STRICT RULES (NO HALLUCINATIONS):
 - Use ONLY the numbers and attractions listed below. Do NOT invent any prices, travel times, restaurants, or locations not present here.
+- If VERIFIED CALCULATED FACTS below (${params.days} days, ${params.travelers} travelers, ৳${params.budget}) differ from earlier numbers in the original prompt text, ALWAYS use the VERIFIED CALCULATED FACTS below.
 - Directly answer any specific questions the user asked (places to see, food mentions from attractions/description, whether the budget is sufficient, hotel nightly rate).
 - Never use internal enum words like "Discard" or "discarded" (instead state naturally that the estimated total exceeds the budget).
 - Do NOT use emojis or markdown headings. Keep it conversational, helpful, and concise.
