@@ -214,7 +214,32 @@ async function request(baseUrl, route, opts = {}) {
     const publicShareRes = await request(baseUrl, `/shared-plans/${shareId}`);
     assert.strictEqual(publicShareRes.status, 200, 'Public shared plan fetch failed');
     assert.strictEqual(publicShareRes.json.destination_name, 'Khulna');
-    console.log(`[PASS] 5. Day-by-Day Trip Plan & 30-day public Shared Link (/plan/${shareId}) verified`);
+
+    const compareIds = destRes.json.slice(0, 3).map((d) => d.destination_id);
+    const compareRes = await request(baseUrl, '/destinations/compare', {
+      method: 'POST',
+      body: JSON.stringify({
+        ids: compareIds,
+        budget: 18000,
+        days: 3,
+        travelers: 2,
+        rooms: 1,
+        starting_city: 'Dhaka',
+        travel_month: 12,
+      }),
+    });
+    assert(
+      compareRes.status === 200 || compareRes.status === 201,
+      `Compare endpoint failed with ${compareRes.status}`,
+    );
+    assert.strictEqual(compareRes.json.comparisons.length, 3, 'Expected 3 compared destinations');
+    assert(typeof compareRes.json.comparisons[0].explore_ratio_pct === 'number');
+    assert(typeof compareRes.json.comparisons[0].budget_ratio_pct === 'number');
+    assert(compareRes.json.verdict?.overall_verdict?.length > 10, 'Expected compare verdict summary');
+    assert(compareRes.json.verdict?.aspect_winners?.budget?.winner_name, 'Expected budget winner');
+    console.log(
+      `[PASS] 5. Day-by-Day Trip Plan, 30-day Shared Link (/plan/${shareId}) & Side-by-Side Compare Ratios/Verdict verified`,
+    );
 
     // 6. Dedicated Admin Login (/auth/admin/login), Traveler Block (403), Stats, Edit Rate & Bulk Import
     const nonAdminAttempt = await request(baseUrl, '/auth/admin/login', {

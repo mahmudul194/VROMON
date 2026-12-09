@@ -27,7 +27,7 @@ import { FeasibilityBadge } from '@/components/FeasibilityBadge';
 import { ScoreRing } from '@/components/ScoreRing';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
 import { useSiteCms } from '@/lib/cms';
-import { useCatalogMeta } from '@/lib/catalog';
+import { useCatalogMeta, useDestinationDirectory } from '@/lib/catalog';
 
 const MONTH_NAMES = [
   '',
@@ -68,26 +68,39 @@ function ResultsInner() {
   const { user } = useAuth();
   const cms = useSiteCms();
   const { meta: catalogMeta } = useCatalogMeta();
+  const { destinations: directoryDestinations } = useDestinationDirectory();
   const discoverAll = searchParams.get('discover') === 'all';
   const searchKey = searchParams.toString();
 
   const vibeOptions = useMemo(() => {
-    const seen = new Set(VIBE_OPTIONS.map((v) => v.label.toLowerCase()));
-    const extras = catalogMeta.tags
-      .filter((tag) => {
-        const clean = tag.toLowerCase().replace(/-/g, ' ');
-        return (
-          clean &&
-          clean !== 'winter optimal' &&
-          clean !== 'budget friendly' &&
-          !Array.from(seen).some((s) => s.includes(clean) || clean.includes(s))
-        );
-      })
-      .slice(0, 6)
-      .map((tag) => ({
-        id: tag.replace(/-/g, ' '),
-        label: tag.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()),
-      }));
+    const seenTerms = new Set(
+      VIBE_OPTIONS.flatMap((v) =>
+        `${v.id} ${v.label}`
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length >= 4)
+          .map((w) => w.slice(0, 6)),
+      ),
+    );
+    const extras: { id: string; label: string }[] = [];
+    for (const tag of catalogMeta.tags) {
+      const clean = tag.toLowerCase().replace(/-/g, ' ').trim();
+      const stem = clean.replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 6);
+      if (
+        !clean ||
+        clean === 'winter optimal' ||
+        clean === 'budget friendly' ||
+        seenTerms.has(stem)
+      ) {
+        continue;
+      }
+      seenTerms.add(stem);
+      extras.push({
+        id: clean,
+        label: clean.replace(/\b\w/g, (ch) => ch.toUpperCase()),
+      });
+      if (extras.length >= 6) break;
+    }
     return [...VIBE_OPTIONS, ...extras];
   }, [catalogMeta.tags]);
 
@@ -135,6 +148,7 @@ function ResultsInner() {
   const [customRooms, setCustomRooms] = useState<number>(initialQuery.rooms || 0);
   const [customBudget, setCustomBudget] = useState(initialQuery.budget);
   const [customNote, setCustomNote] = useState('');
+  const [destSearchFilter, setDestSearchFilter] = useState('');
 
   useEffect(() => {
     setBuilderOpen(discoverAll);
@@ -308,10 +322,44 @@ function ResultsInner() {
   const toggleCompare = (id: number) => {
     setCompareIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= 3) return [...prev.slice(1), id];
+      if (prev.length >= 4) return [...prev.slice(1), id];
       return [...prev, id];
     });
   };
+
+  const selectedCompareDestinations = useMemo(
+    () =>
+      compareIds
+        .map((id) => directoryDestinations.find((d) => d.destination_id === id))
+        .filter((d): d is NonNullable<typeof d> => Boolean(d)),
+    [compareIds, directoryDestinations],
+  );
+
+  const groupedDirectory = useMemo(() => {
+    const q = destSearchFilter.trim().toLowerCase();
+    const filtered = directoryDestinations.filter((d) => {
+      if (compareIds.includes(d.destination_id)) return false;
+      if (!q) return true;
+      return (
+        d.name.toLowerCase().includes(q) ||
+        d.district.toLowerCase().includes(q) ||
+        d.division.toLowerCase().includes(q)
+      );
+    });
+    const byDiv = new Map<string, typeof directoryDestinations>();
+    for (const item of filtered) {
+      const group = byDiv.get(item.division) ?? [];
+      group.push(item);
+      byDiv.set(item.division, group);
+    }
+    return Array.from(byDiv.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [directoryDestinations, compareIds, destSearchFilter]);
+
+  const comparePageHref = useMemo(() => {
+    const roomsParam =
+      customRooms > 0 ? `&rooms=${customRooms}` : `&rooms=${Math.ceil(customTravelers / 2)}`;
+    return `/compare?ids=${compareIds.join(',')}&budget=${customBudget}&travelers=${customTravelers}&days=${customDays}${roomsParam}&month=${customMonth}&city=${encodeURIComponent(customCity)}`;
+  }, [compareIds, customBudget, customTravelers, customDays, customRooms, customMonth, customCity]);
 
   const handleSaveTrip = async (item: RecommendationItem) => {
     if (!user) {
@@ -692,17 +740,21 @@ function ResultsInner() {
 
   const handleApplyCustomTrip = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    const pickedNames = selectedCompareDestinations.map((d) => d.name).join(', ');
     const vibeLabelText =
       selectedVibes.length > 0
         ? `Interested in ${selectedVibes.join(', ')}.`
-        : 'Open to top matching destinations across Bangladesh.';
+        : pickedNames
+          ? `Compare and evaluate ${pickedNames}.`
+          : 'Open to top matching destinations across Bangladesh.';
     const noteText = customNote.trim();
     const roomText =
       customRooms > 0 ? ` sharing ${customRooms} room${customRooms > 1 ? 's' : ''}` : '';
     const monthName = MONTH_NAMES[customMonth] || 'December';
+    const focusClause = pickedNames ? `Focus on ${pickedNames}. ` : '';
     const nextWishes = noteText
-      ? `${noteText}. ${vibeLabelText} ${customTravelers} travelers${roomText} for ${customDays} days in ${monthName} under ${customBudget} BDT from ${customCity}.`
-      : `Find the best places in Bangladesh for ${customTravelers} traveler${customTravelers > 1 ? 's' : ''}${roomText} over ${customDays} day${customDays > 1 ? 's' : ''} in ${monthName} under ${customBudget} BDT from ${customCity}. ${vibeLabelText}`;
+      ? `${focusClause}${noteText}. ${vibeLabelText} ${customTravelers} travelers${roomText} for ${customDays} days in ${monthName} under ${customBudget} BDT from ${customCity}.`
+      : `${focusClause}Find the best places in Bangladesh for ${customTravelers} traveler${customTravelers > 1 ? 's' : ''}${roomText} over ${customDays} day${customDays > 1 ? 's' : ''} in ${monthName} under ${customBudget} BDT from ${customCity}. ${vibeLabelText}`;
 
     const nextParams = new URLSearchParams({
       wishes: nextWishes,
@@ -783,7 +835,7 @@ function ResultsInner() {
           </Link>
           {compareIds.length >= 2 && (
             <Link
-              href={`/compare?ids=${compareIds.join(',')}&budget=${sliderBudget}&travelers=${effectiveQuery.travelers}&days=${effectiveQuery.days}&month=${effectiveQuery.travel_month}&city=${encodeURIComponent(effectiveQuery.starting_city)}`}
+              href={comparePageHref}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FFCB3D] px-5 text-[14px] font-extrabold text-[#1F2A1F] shadow-sm hover:opacity-95"
             >
               <GitCompare className="h-4 w-4" />
@@ -854,7 +906,88 @@ function ResultsInner() {
             </div>
           </div>
 
-          {/* Step 2: Parameters Grid */}
+          {/* Step 2: Select Any Destinations from 70+ Catalog to Compare */}
+          <div className="mt-5 rounded-[22px] border border-[#E5F0E0] bg-[#F8FBF6] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#557945]">
+                2. Pick Specific Places to Compare ({directoryDestinations.length || 70}+ Destinations)
+              </span>
+              <span className="text-[12px] font-semibold text-[#2F6B2F]">
+                {compareIds.length}/4 selected (pick 2–4 for side-by-side breakdown)
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-12">
+              <input
+                type="text"
+                value={destSearchFilter}
+                onChange={(e) => setDestSearchFilter(e.target.value)}
+                placeholder="Filter by place, district, or division..."
+                className="h-11 rounded-2xl border border-[#D5E6CF] bg-white px-4 text-[14px] text-[#1F2A1F] placeholder:text-[#557945]/70 outline-none focus:border-[#2F6B2F] md:col-span-5"
+              />
+              <select
+                value=""
+                onChange={(e) => {
+                  const id = Number(e.target.value);
+                  if (id && !compareIds.includes(id) && compareIds.length < 4) {
+                    setCompareIds((prev) => [...prev, id]);
+                  }
+                }}
+                disabled={compareIds.length >= 4}
+                aria-label="Select destination from full catalog"
+                className="h-11 rounded-2xl border border-[#D5E6CF] bg-white px-4 text-[14px] font-semibold text-[#1F2A1F] outline-none focus:border-[#2F6B2F] disabled:opacity-60 md:col-span-7"
+              >
+                <option value="">
+                  {compareIds.length >= 4
+                    ? 'Maximum 4 destinations selected — remove one to swap'
+                    : `+ Add destination (${directoryDestinations.length || 70} verified places by division)...`}
+                </option>
+                {groupedDirectory.map(([division, items]) => (
+                  <optgroup key={division} label={`${division} Division (${items.length})`}>
+                    {items.map((d) => (
+                      <option key={d.destination_id} value={d.destination_id}>
+                        {d.name} — {d.district}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+
+            {selectedCompareDestinations.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {selectedCompareDestinations.map((dest) => (
+                  <span
+                    key={dest.destination_id}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#2F6B2F]/20 bg-white px-3.5 py-1.5 text-[13px] font-bold text-[#145219] shadow-sm"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-[#2F6B2F]" />
+                    <span>
+                      {dest.name}{' '}
+                      <span className="font-normal text-[#557945]">({dest.district})</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(dest.destination_id)}
+                      aria-label={`Remove ${dest.name} from comparison`}
+                      className="rounded-full p-0.5 text-[#557945] hover:bg-[#EAF7E6] hover:text-[#1F2A1F]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setCompareIds([])}
+                  className="text-[12px] font-semibold text-[#557945] underline hover:text-[#1F2A1F]"
+                >
+                  Clear selection
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Step 3: Parameters Grid */}
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <label className="mb-1 block text-[12px] font-bold uppercase tracking-[0.06em] text-[#557945]">
@@ -958,7 +1091,7 @@ function ResultsInner() {
             </div>
           </div>
 
-          {/* Step 3: Optional Custom Request + Submit */}
+          {/* Step 4: Optional Custom Request + Compare & Submit */}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <input
               type="text"
@@ -967,6 +1100,26 @@ function ResultsInner() {
               placeholder="Optional note (e.g., quiet eco-resort, train only, kid-friendly, or any district)..."
               className="h-12 flex-1 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-5 text-[14px] text-[#1F2A1F] placeholder:text-[#557945]/70 outline-none focus:border-[#2F6B2F] focus:bg-white"
             />
+            {compareIds.length >= 2 ? (
+              <Link
+                href={comparePageHref}
+                className="vromon-press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FFCB3D] px-6 text-[14px] font-extrabold text-[#1F2A1F] shadow-sm transition hover:brightness-95"
+              >
+                <GitCompare className="h-4 w-4" />
+                <span>Compare {compareIds.length} Places</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                title="Pick at least 2 destinations above to open detailed comparison"
+                className="inline-flex h-12 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-5 text-[13px] font-bold text-[#557945]/80"
+              >
+                <GitCompare className="h-4 w-4" />
+                <span>Compare ({compareIds.length}/2+)</span>
+              </button>
+            )}
             <button
               type="submit"
               className="vromon-press inline-flex h-12 shrink-0 items-center justify-center gap-2.5 rounded-full bg-[#2F6B2F] px-6 text-[14px] font-bold text-white shadow-sm transition hover:bg-[#145219]"

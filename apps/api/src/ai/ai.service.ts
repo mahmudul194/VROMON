@@ -20,6 +20,19 @@ const BatchReasonsSchema = z.object({
   ),
 });
 
+const CompareVerdictSchema = z.object({
+  winner_id: z.coerce.number().int(),
+  headline: z.string(),
+  overall_verdict: z.string(),
+  key_tradeoffs: z.array(z.string()).min(1),
+  aspect_winners: z.object({
+    budget: z.object({ winner_name: z.string(), summary: z.string() }),
+    time: z.object({ winner_name: z.string(), summary: z.string() }),
+    comfort: z.object({ winner_name: z.string(), summary: z.string() }),
+    experience: z.object({ winner_name: z.string(), summary: z.string() }),
+  }),
+});
+
 const ItineraryOutputSchema = z.object({
   route_summary: z.string().optional(),
   days: z.array(
@@ -1228,5 +1241,195 @@ REQUIREMENTS SO A FIRST-TIME TRAVELER KNOWS EVERY DETAIL:
     }
 
     return { days: resultDays };
+  }
+
+  async generateCompareVerdict(params: {
+    budget: number;
+    days: number;
+    travelers: number;
+    rooms: number;
+    startingCity: string;
+    travelMonth: number;
+    candidates: Array<{
+      destination_id: number;
+      name: string;
+      division: string;
+      district: string;
+      overall_score: number;
+      budget_score: number;
+      time_score: number;
+      weather_score: number;
+      crowd_score: number;
+      total_cost: number;
+      budget_ratio_pct: number;
+      feasibility_status: string;
+      transport_mode: string;
+      transport_hours: number;
+      usable_hours: number;
+      explore_ratio_pct: number;
+      cost_per_explore_hour: number;
+      hotel_rate: number;
+      food_per_person_day: number;
+      weather_rating: number;
+      crowd_level: string;
+      attractions: string[];
+      food_spots: string[];
+      tags: string[];
+    }>;
+  }): Promise<{
+    winner_id: number;
+    headline: string;
+    overall_verdict: string;
+    key_tradeoffs: string[];
+    aspect_winners: {
+      budget: { winner_name: string; summary: string };
+      time: { winner_name: string; summary: string };
+      comfort: { winner_name: string; summary: string };
+      experience: { winner_name: string; summary: string };
+    };
+    ai_powered: boolean;
+  }> {
+    const fallback = this.buildDeterministicCompareVerdict(params);
+    if (!this.apiKey || params.candidates.length < 2) {
+      return fallback;
+    }
+
+    const prompt = `Compare these ${params.candidates.length} Bangladesh destinations for a traveler departing from ${params.startingCity} (${params.days} days, ${params.travelers} travelers, ${params.rooms} room(s), budget BDT ${params.budget}, month ${params.travelMonth}):
+
+${params.candidates
+  .map(
+    (c, idx) => `${idx + 1}. [id:${c.destination_id}] ${c.name} (${c.district}, ${c.division})
+- Overall Score: ${c.overall_score}/100 (Budget Fit ${c.budget_score}%, Time Fit ${c.time_score}%, Climate ${c.weather_score}%, Crowd Solitude ${c.crowd_score}%)
+- Total Cost: BDT ${c.total_cost} (${c.budget_ratio_pct}% of budget, Status: ${c.feasibility_status})
+- Transit & Time Ratio: ${c.transport_mode} ${c.transport_hours}h one-way -> ${c.usable_hours}h usable exploring (${c.explore_ratio_pct}% sightseeing efficiency, BDT ${c.cost_per_explore_hour}/explore hr)
+- Stay & Food: BDT ${c.hotel_rate}/room-night, BDT ${c.food_per_person_day}/person/day | Weather ${c.weather_rating}/5, Crowd ${c.crowd_level}
+- Verified Attractions: ${c.attractions.slice(0, 5).join(', ') || 'Local landmarks'}
+- Famous Food Spots: ${c.food_spots.slice(0, 3).join(', ') || 'Regional cuisine'}`,
+  )
+  .join('\n\n')}
+
+Return ONLY valid JSON:
+{
+  "winner_id": <exact destination_id of strongest overall pick>,
+  "headline": "<sharp 8-14 word comparison verdict naming the winner>",
+  "overall_verdict": "<2-3 crisp sentences comparing WHY the winner outperforms the others on budget ratio, sightseeing time efficiency, comfort, and specific verified attractions>",
+  "key_tradeoffs": [
+    "<specific head-to-head comparison point with exact BDT/hour/score figures>",
+    "<specific second tradeoff>",
+    "<specific third tradeoff>"
+  ],
+  "aspect_winners": {
+    "budget": { "winner_name": "<place name>", "summary": "<1 concise sentence comparing total cost & budget ratio>" },
+    "time": { "winner_name": "<place name>", "summary": "<1 concise sentence comparing transit vs explore hour ratio>" },
+    "comfort": { "winner_name": "<place name>", "summary": "<1 concise sentence comparing weather & crowd solitude>" },
+    "experience": { "winner_name": "<place name>", "summary": "<1 concise sentence naming standout attractions & food spots>" }
+  }
+}`;
+
+    try {
+      const result = await this.generateFastJson(prompt, CompareVerdictSchema, 9000);
+      if (result) {
+        const validIds = new Set(params.candidates.map((c) => c.destination_id));
+        return {
+          ...result,
+          winner_id: validIds.has(result.winner_id) ? result.winner_id : fallback.winner_id,
+          ai_powered: true,
+        };
+      }
+    } catch (error) {
+      this.logger.warn(`Compare verdict fallback triggered: ${(error as Error).message}`);
+    }
+
+    return fallback;
+  }
+
+  private buildDeterministicCompareVerdict(params: {
+    budget: number;
+    days: number;
+    travelers: number;
+    rooms: number;
+    startingCity: string;
+    candidates: Array<{
+      destination_id: number;
+      name: string;
+      overall_score: number;
+      budget_score: number;
+      time_score: number;
+      weather_score: number;
+      crowd_score: number;
+      total_cost: number;
+      budget_ratio_pct: number;
+      feasibility_status: string;
+      transport_mode: string;
+      transport_hours: number;
+      usable_hours: number;
+      explore_ratio_pct: number;
+      cost_per_explore_hour: number;
+      weather_rating: number;
+      crowd_level: string;
+      attractions: string[];
+      food_spots: string[];
+    }>;
+  }) {
+    const byOverall = [...params.candidates].sort(
+      (a, b) => b.overall_score - a.overall_score || a.total_cost - b.total_cost,
+    );
+    const byBudget = [...params.candidates].sort((a, b) => a.total_cost - b.total_cost);
+    const byTime = [...params.candidates].sort(
+      (a, b) => b.usable_hours - a.usable_hours || a.transport_hours - b.transport_hours,
+    );
+    const byComfort = [...params.candidates].sort(
+      (a, b) => b.weather_score + b.crowd_score - (a.weather_score + a.crowd_score),
+    );
+    const byExperience = [...params.candidates].sort(
+      (a, b) => b.attractions.length - a.attractions.length || b.overall_score - a.overall_score,
+    );
+
+    const winner = byOverall[0];
+    const runnerUp = byOverall[1];
+    const cheapest = byBudget[0];
+    const priciest = byBudget[byBudget.length - 1];
+    const fastest = byTime[0];
+    const slowest = byTime[byTime.length - 1];
+    const comfiest = byComfort[0];
+    const richest = byExperience[0];
+
+    const savingsVsMax = priciest ? Math.max(0, priciest.total_cost - cheapest.total_cost) : 0;
+    const extraHoursVsSlow = slowest ? Math.max(0, fastest.usable_hours - slowest.usable_hours) : 0;
+    const scoreLead = runnerUp ? Math.max(0, Number((winner.overall_score - runnerUp.overall_score).toFixed(1))) : 0;
+
+    return {
+      winner_id: winner.destination_id,
+      headline: `${winner.name} leads overall (${winner.overall_score}/100) for your ${params.days}-day group trip`,
+      overall_verdict: `${winner.name} outperforms ${runnerUp ? runnerUp.name : 'alternatives'} ${scoreLead > 0 ? `by ${scoreLead} composite points` : 'on balanced fit'} with BDT ${winner.total_cost.toLocaleString()} total cost (${winner.budget_ratio_pct}% of your ৳${params.budget.toLocaleString()} budget) and ${winner.usable_hours}h of usable sightseeing (${winner.explore_ratio_pct}% explore efficiency).`,
+      key_tradeoffs: [
+        savingsVsMax > 0
+          ? `${cheapest.name} is the most economical pick at ৳${cheapest.total_cost.toLocaleString()}, saving ৳${savingsVsMax.toLocaleString()} compared to ${priciest.name} (৳${priciest.total_cost.toLocaleString()}).`
+          : `All selected destinations sit at a nearly identical total cost around ৳${cheapest.total_cost.toLocaleString()}.`,
+        extraHoursVsSlow > 0
+          ? `${fastest.name} gives ${fastest.usable_hours}h exploring time (${fastest.explore_ratio_pct}% ratio via ${fastest.transport_mode} ${fastest.transport_hours}h), which is +${extraHoursVsSlow}h more than ${slowest.name}.`
+          : `${fastest.name} and ${slowest.name} provide similar sightseeing time efficiency (~${fastest.usable_hours}h).`,
+        `${comfiest.name} offers stronger trip comfort in this month (${comfiest.weather_rating}/5 weather, ${comfiest.crowd_level} crowd), while ${richest.name} highlights ${richest.attractions.slice(0, 3).join(', ') || 'diverse landmarks'}.`,
+      ],
+      aspect_winners: {
+        budget: {
+          winner_name: cheapest.name,
+          summary: `Lowest cost at ৳${cheapest.total_cost.toLocaleString()} (${cheapest.budget_ratio_pct}% budget ratio, ৳${cheapest.cost_per_explore_hour.toLocaleString()}/explore hr).`,
+        },
+        time: {
+          winner_name: fastest.name,
+          summary: `${fastest.usable_hours}h explore window vs ${fastest.transport_hours}h one-way ${fastest.transport_mode} transit (${fastest.explore_ratio_pct}% explore efficiency).`,
+        },
+        comfort: {
+          winner_name: comfiest.name,
+          summary: `${comfiest.weather_rating}/5 weather rating (${comfiest.weather_score}%) paired with ${comfiest.crowd_level} crowd solitude (${comfiest.crowd_score}%).`,
+        },
+        experience: {
+          winner_name: richest.name,
+          summary: `Features ${richest.attractions.slice(0, 3).join(', ') || 'rich sightseeing'}${richest.food_spots[0] ? ` and dining around ${richest.food_spots[0]}` : ''}.`,
+        },
+      },
+      ai_powered: false,
+    };
   }
 }

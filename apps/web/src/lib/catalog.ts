@@ -106,3 +106,72 @@ export function useCatalogMeta(): { meta: CatalogMeta; loaded: boolean } {
 
   return { meta, loaded };
 }
+
+export interface CatalogDestinationItem {
+  destination_id: number;
+  name: string;
+  name_bn?: string | null;
+  division: string;
+  district: string;
+  description?: string;
+  cost_level?: string;
+  min_hours_needed?: number;
+  hotel_cost_per_room_night: number;
+  food_cost_per_person_day: number;
+  local_fees_per_person: number;
+  image_url?: string | null;
+  tags?: string[];
+  attractions?: any[];
+  food_spots?: any[];
+  stay_areas?: any[];
+  transport_options?: any[];
+  monthly_conditions?: any[];
+}
+
+let cachedDirectory: CatalogDestinationItem[] | null = null;
+let inflightDirectory: Promise<CatalogDestinationItem[]> | null = null;
+
+export function useDestinationDirectory(): {
+  destinations: CatalogDestinationItem[];
+  loading: boolean;
+} {
+  const [destinations, setDestinations] = useState<CatalogDestinationItem[]>(
+    () => cachedDirectory ?? [],
+  );
+  const [loading, setLoading] = useState<boolean>(() => cachedDirectory === null);
+
+  useEffect(() => {
+    if (cachedDirectory) {
+      setDestinations(cachedDirectory);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    if (!inflightDirectory) {
+      inflightDirectory = apiFetch<CatalogDestinationItem[]>('/destinations')
+        .then((res) => {
+          const list = Array.isArray(res) ? res : [];
+          cachedDirectory = list;
+          return list;
+        })
+        .catch(() => [] as CatalogDestinationItem[])
+        .finally(() => {
+          inflightDirectory = null;
+        });
+    }
+
+    inflightDirectory.then((resolved) => {
+      if (!cancelled) {
+        setDestinations(resolved);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { destinations, loading };
+}

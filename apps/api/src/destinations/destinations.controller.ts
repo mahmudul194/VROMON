@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { DestinationsService } from './destinations.service';
 
 @Controller('destinations')
@@ -8,6 +8,22 @@ export class DestinationsController {
   @Get('meta')
   getMeta() {
     return this.destinationsService.getMeta();
+  }
+
+  @Post('compare')
+  compare(
+    @Body()
+    body: {
+      ids: number[];
+      budget?: number;
+      days?: number;
+      travelers?: number;
+      rooms?: number;
+      starting_city?: string;
+      travel_month?: number;
+    },
+  ) {
+    return this.destinationsService.compareDestinations(body);
   }
 
   @Get()
