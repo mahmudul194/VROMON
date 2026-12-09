@@ -4,9 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
+import { useSiteCms } from '@/lib/cms';
 
 export function Footer() {
   const pathname = usePathname();
+  const cms = useSiteCms();
   if (pathname?.startsWith('/admin')) {
     return null;
   }
@@ -28,8 +30,7 @@ export function Footer() {
               />
             </Link>
             <p className="max-w-sm text-[16px] font-normal leading-relaxed text-white/75">
-              Bangladesh&apos;s multi-vector AI travel feasibility engine. Precision recommendations
-              calibrated for real budgets, transit hours, seasonal climates, and crowd levels.
+              {cms.footer.tagline}
             </p>
           </div>
 
@@ -97,8 +98,7 @@ export function Footer() {
               ADVISORY NOTE
             </h4>
             <p className="text-[14px] font-normal leading-relaxed text-white/70">
-              All fares, room rates, and weather indices are regional estimates in BDT. Verify live
-              schedules before departure.
+              {cms.footer.advisory_note}
             </p>
             <Link
               href="/plan"
@@ -117,7 +117,7 @@ export function Footer() {
 
         <div className="relative z-10 flex flex-col items-center justify-between gap-4 pt-6 text-[14px] text-white/55 sm:flex-row">
           <div>
-            &copy; {new Date().getFullYear()} VROMON. All rights reserved. &bull; Smart travel across Bangladesh.
+            &copy; {new Date().getFullYear()} {cms.footer.copyright}
           </div>
           <div className="flex gap-6">
             <Link href="/plan" className="hover:text-white">

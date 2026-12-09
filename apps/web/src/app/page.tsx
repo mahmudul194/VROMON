@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -24,6 +24,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { useSiteCms } from '@/lib/cms';
 import { useAuth } from '@/context/AuthContext';
 import { Reveal } from '@/components/MotionPrimitives';
 import { VromonCompassLoader } from '@/components/VromonCompassLoader';
@@ -91,6 +92,7 @@ const SEASONAL_MONTHS = [
 export default function HomePage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const cms = useSiteCms();
   const [wishes, setWishes] = useState('');
   const [ctaWishes, setCtaWishes] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -99,7 +101,7 @@ export default function HomePage() {
   const [days, setDays] = useState(3);
   const [travelMonth, setTravelMonth] = useState(12);
   const [startingCity, setStartingCity] = useState('Dhaka');
-  const [destinations, setDestinations] = useState<any[]>([]);
+  const [allDestinations, setAllDestinations] = useState<any[]>([]);
   const [carouselOffset, setCarouselOffset] = useState(0);
 
   useEffect(() => {
@@ -120,15 +122,21 @@ export default function HomePage() {
   useEffect(() => {
     apiFetch<any[]>('/destinations')
       .then((list) => {
-        const preferred = ['Sajek Valley', "Cox's Bazar", 'Sundarbans', 'Sreemangal', 'Khulna', 'Rangamati'];
-        const sorted = [
-          ...list.filter((d) => preferred.some((p) => d.name.toLowerCase().includes(p.toLowerCase()))),
-          ...list.filter((d) => !preferred.some((p) => d.name.toLowerCase().includes(p.toLowerCase()))),
-        ];
-        setDestinations(sorted.slice(0, 8));
+        setAllDestinations(Array.isArray(list) ? list : []);
       })
       .catch(() => {});
   }, []);
+
+  const destinations = useMemo(() => {
+    const preferred = cms.featured_destinations;
+    const rank = (name: string) => {
+      const idx = preferred.findIndex((p) => name.toLowerCase().includes(p.toLowerCase()));
+      return idx === -1 ? 999 : idx;
+    };
+    return [...allDestinations]
+      .sort((a, b) => rank(a.name) - rank(b.name))
+      .slice(0, 8);
+  }, [allDestinations, cms.featured_destinations]);
 
   const launchSearch = (queryText: string) => {
     const clean = queryText.trim();
@@ -174,18 +182,18 @@ export default function HomePage() {
         <div className="inline-flex items-center gap-2.5 rounded-full bg-white px-5 py-2 shadow-[0_10px_30px_rgba(31,42,31,0.08)] border border-white/80 mb-7">
           <span className="h-2.5 w-2.5 rounded-full bg-[#FFCB3D] animate-pulse" />
           <span className="text-[13px] font-medium tracking-tight text-[#1F2A1F]">
-            AI travel recommender for Bangladesh
+            {cms.hero.badge}
           </span>
         </div>
 
         {/* 3-line Editorial Display Headline: 48px mobile -> 112px desktop, 800, lh 1.0, ls -4% */}
         <h1 className="mx-auto max-w-7xl text-[48px] md:text-[80px] xl:text-[112px] font-extrabold leading-[1.0] tracking-[-0.04em] text-[#1F2A1F]">
-          Tell us your vibe.
+          {cms.hero.headline_line1}
           <br />
-          We&apos;ll find your
+          {cms.hero.headline_line2}
           <br />
           <span className="relative inline-block text-[#2F6B2F] whitespace-nowrap">
-            destination.
+            {cms.hero.headline_highlight}
             <svg
               className="pointer-events-none absolute -bottom-2.5 left-0 w-full h-4"
               fill="none"
@@ -204,8 +212,7 @@ export default function HomePage() {
         </h1>
 
         <p className="mx-auto mt-8 max-w-[560px] text-[16px] md:text-[18px] font-normal leading-relaxed text-[#1F2A1F]/75">
-          Describe your trip in plain words. Our AI checks your budget, time, weather and crowds,
-          then ranks the places that truly fit.
+          {cms.hero.subheadline}
         </p>
 
         {/* Pill AI Prompt Bar */}
@@ -218,7 +225,7 @@ export default function HomePage() {
               type="text"
               value={wishes}
               onChange={(e) => setWishes(e.target.value)}
-              placeholder="e.g., 3 days in Sylhet tea gardens, 15,000 BDT for 2"
+              placeholder={cms.hero.search_placeholder}
               className="flex-1 min-w-0 bg-transparent text-[16px] font-normal text-[#1F2A1F] placeholder:text-[#1F2A1F]/45 focus:outline-none px-2"
             />
             <button
@@ -909,32 +916,7 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 gap-7 md:grid-cols-3 items-stretch">
-          {[
-            {
-              quote:
-                "We asked for 'rainy monsoon romance with hills, under 18k'. VROMON gave us a cloud cottage breakdown matching the budget within ৳ 500.",
-              initials: 'TH',
-              name: 'Tahmid Hasan',
-              meta: 'Dhaka · August Trip',
-              featured: false,
-            },
-            {
-              quote:
-                'The crowd predictor flagged holiday congestion on Friday morning and recommended an alternative coastal schedule that saved us hours.',
-              initials: 'NF',
-              name: 'Nusrat & Farhan',
-              meta: 'Chattogram · Family Trip',
-              featured: true,
-            },
-            {
-              quote:
-                'Most travel blogs hide local CNG and entry fees. VROMON showed itemized local fees and exact train fares before we even left home.',
-              initials: 'AC',
-              name: 'Anik Chowdhury',
-              meta: 'Sylhet · Solo Explorer',
-              featured: false,
-            },
-          ].map((t) => (
+          {cms.testimonials.map((t) => (
             <div
               key={t.name}
               className={`flex flex-col justify-between rounded-[32px] p-8 ${
@@ -982,11 +964,10 @@ export default function HomePage() {
           <div className="vromon-glow-amber pointer-events-none absolute -top-20 -right-20 h-80 w-80" />
           <div className="relative z-10 mx-auto max-w-2xl">
             <h2 className="text-[32px] md:text-[40px] font-bold leading-tight tracking-tight">
-              Your next trip starts with one sentence.
+              {cms.cta.title}
             </h2>
             <p className="mt-4 text-[16px] md:text-[18px] font-normal text-white/85">
-              No check-in dates needed yet. Just say what kind of peace or adventure you are
-              craving.
+              {cms.cta.subtitle}
             </p>
 
             <form
@@ -1003,14 +984,14 @@ export default function HomePage() {
                 type="text"
                 value={ctaWishes}
                 onChange={(e) => setCtaWishes(e.target.value)}
-                placeholder="E.g., Khulna food walk & sights under 10,000..."
+                placeholder={cms.cta.placeholder}
                 className="flex-1 min-w-0 bg-transparent px-3 text-[16px] font-normal text-[#1F2A1F] placeholder:text-[#1F2A1F]/45 focus:outline-none"
               />
               <button
                 type="submit"
                 className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#FFCB3D] px-5 text-[14px] font-semibold text-[#1F2A1F] hover:brightness-95"
               >
-                <span>Plan my trip</span>
+                <span>{cms.cta.button_label}</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
               </button>
             </form>

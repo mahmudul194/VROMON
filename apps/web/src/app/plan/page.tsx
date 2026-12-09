@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteCms } from '@/lib/cms';
 
 const MONTHS = [
   { num: 1, short: 'Jan', full: 'January' },
@@ -79,6 +80,7 @@ const PRESET_SCENARIOS: SearchPreset[] = [
 export default function PlanPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const cms = useSiteCms();
   const [wishes, setWishes] = useState('');
   const [budget, setBudget] = useState(15000);
   const [travelers, setTravelers] = useState(2);
@@ -204,7 +206,8 @@ export default function PlanPage() {
     navigateWithPlan(days);
   };
 
-  const sidebarList = recentSearches.length > 0 ? recentSearches : PRESET_SCENARIOS;
+  const presetSource = cms.planner_presets.length > 0 ? cms.planner_presets : PRESET_SCENARIOS;
+  const sidebarList = recentSearches.length > 0 ? recentSearches : presetSource;
 
   return (
     <div className="mx-auto max-w-[1240px] space-y-8 px-4 py-8 sm:px-6 lg:px-10">

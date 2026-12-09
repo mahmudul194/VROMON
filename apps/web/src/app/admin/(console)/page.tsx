@@ -9,6 +9,7 @@ import ClimatePanel from './_components/panels/ClimatePanel';
 import ImportPanel from './_components/panels/ImportPanel';
 import LogsPanel from './_components/panels/LogsPanel';
 import UsersPanel from './_components/panels/UsersPanel';
+import CmsPanel from './_components/panels/CmsPanel';
 
 export default function AdminConsolePage() {
   const { activeTab } = useAdmin();
@@ -26,6 +27,8 @@ export default function AdminConsolePage() {
       return <LogsPanel />;
     case 'users':
       return <UsersPanel />;
+    case 'cms':
+      return <CmsPanel />;
     case 'overview':
     default:
       return <OverviewPanel />;

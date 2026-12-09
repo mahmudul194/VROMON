@@ -9,6 +9,7 @@ import {
   CloudSun,
   CloudUpload,
   Compass,
+  FileEdit,
   FileText,
   LayoutGrid,
   LogOut,
@@ -32,6 +33,7 @@ const NAV_ITEMS: { id: AdminTab; href: string; label: string; icon: typeof Layou
   { id: 'import', href: '/admin?tab=import', label: 'Dataset Import', icon: CloudUpload },
   { id: 'logs', href: '/admin?tab=logs', label: 'Ingestion Logs', icon: FileText },
   { id: 'users', href: '/admin?tab=users', label: 'Users', icon: Users },
+  { id: 'cms', href: '/admin?tab=cms', label: 'CMS Management', icon: FileEdit },
 ];
 
 function AdminTabUrlSync({

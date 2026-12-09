@@ -6,6 +6,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { AnnouncementBanner } from '@/components/AnnouncementBanner';
 import { AuthStatusBanners } from '@/components/AuthStatusBanners';
 import { PageTransition, TopRouteProgress } from '@/components/MotionPrimitives';
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Suspense>
           <Navbar />
           <OfflineBanner />
+          <AnnouncementBanner />
           <main className="flex-1">
             <PageTransition>{children}</PageTransition>
           </main>

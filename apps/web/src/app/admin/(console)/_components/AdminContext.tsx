@@ -10,7 +10,8 @@ export type AdminTab =
   | 'climate'
   | 'import'
   | 'logs'
-  | 'users';
+  | 'users'
+  | 'cms';
 
 export const VALID_ADMIN_TABS: readonly AdminTab[] = [
   'overview',
@@ -20,6 +21,7 @@ export const VALID_ADMIN_TABS: readonly AdminTab[] = [
   'import',
   'logs',
   'users',
+  'cms',
 ] as const;
 
 export interface AdminContextValue {

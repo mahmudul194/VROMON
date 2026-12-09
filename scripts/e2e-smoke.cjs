@@ -299,7 +299,30 @@ async function request(baseUrl, route, opts = {}) {
       });
       assert.strictEqual(delDest.status, 200);
     }
-    console.log('[PASS] 6. Admin stats, live hotel rate edit + DB persistence, and bulk JSON import verified');
+
+    // Test CMS GET -> Admin PUT -> Public GET -> Restore previous CMS state
+    const cmsBefore = await request(baseUrl, '/cms');
+    assert.strictEqual(cmsBefore.status, 200);
+    assert(cmsBefore.json.content && cmsBefore.json.content.hero, 'Public CMS payload missing hero');
+    const origContent = cmsBefore.json.content;
+    const cmsUpdateRes = await request(baseUrl, '/admin/cms', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        ...origContent,
+        hero: { ...origContent.hero, badge: 'VROMON E2E CMS Check' },
+      }),
+    });
+    assert.strictEqual(cmsUpdateRes.status, 200);
+    const cmsAfter = await request(baseUrl, '/cms');
+    assert.strictEqual(cmsAfter.json.content.hero.badge, 'VROMON E2E CMS Check');
+    await request(baseUrl, '/admin/cms', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify(origContent),
+    });
+
+    console.log('[PASS] 6. Admin stats, live hotel rate edit + DB persistence, bulk JSON import & CMS round-trip verified');
 
     // 7. Throttler OTP Spam Protection Verification (429 Too Many Requests)
     let hit429 = false;

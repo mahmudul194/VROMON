@@ -6,6 +6,7 @@ import * as path from 'path';
 import { AdminModule } from './admin/admin.module';
 import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
+import { CmsModule } from './cms/cms.module';
 import { DatabaseModule } from './database/database.module';
 import { DestinationsModule } from './destinations/destinations.module';
 import { ItinerariesModule } from './itineraries/itineraries.module';
@@ -45,6 +46,7 @@ class HealthController {
     SharedPlansModule,
     TripsModule,
     AdminModule,
+    CmsModule,
   ],
   controllers: [HealthController],
   providers: [

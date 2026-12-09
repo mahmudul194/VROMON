@@ -276,3 +276,9 @@ model import_log {
   errors       Json?
   created_at   DateTime     @default(now())
 }
+
+model site_content {
+  key        String   @id
+  value      Json
+  updated_at DateTime @updatedAt
+}
