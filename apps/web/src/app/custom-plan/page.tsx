@@ -337,7 +337,7 @@ function CustomPlanInner() {
               Back to Planner
             </Link>
             <Link
-              href={`/results?${searchKey}${searchKey.includes('discover=all') ? '' : '&discover=all'}`}
+              href={`/results?${searchKey}${searchKey.includes('discover=all') ? '' : '&discover=all'}${baseTarget ? `&anchorDestId=${baseTarget.destination_id}` : ''}`}
               className="inline-flex h-12 items-center gap-2 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-6 text-[15px] font-bold text-[#1F2A1F]"
             >
               Browse All Results
@@ -382,7 +382,7 @@ function CustomPlanInner() {
             Planner
           </Link>
           <Link
-            href={`/results?${searchKey}${searchKey.includes('discover=all') ? '' : '&discover=all'}`}
+            href={`/results?${searchKey}${searchKey.includes('discover=all') ? '' : '&discover=all'}${baseTarget ? `&anchorDestId=${baseTarget.destination_id}` : ''}`}
             className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#D5E6CF] bg-[#F6FAF3] px-4 text-[14px] font-semibold text-[#2F6B2F] transition hover:bg-[#EAF7E6]"
           >
             <Compass className="h-4 w-4" />
@@ -1112,7 +1112,7 @@ function CustomPlanInner() {
                   {liveItem.alternative_suggestion.name}: {liveItem.alternative_suggestion.reason}
                 </p>
                 <Link
-                  href={`/results?${searchKey}${searchKey.includes('discover=all') ? '' : '&discover=all'}`}
+                  href={`/results?${searchKey}${searchKey.includes('discover=all') ? '' : '&discover=all'}${baseTarget ? `&anchorDestId=${baseTarget.destination_id}` : ''}`}
                   className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-[#2F6B2F] hover:underline"
                 >
                   View budget alternatives <ArrowRight className="h-3.5 w-3.5" />
