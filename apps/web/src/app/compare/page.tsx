@@ -519,14 +519,9 @@ function CompareInner() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2F6B2F] text-[#FFCB3D]">
                 <Award className="h-5 w-5" />
               </div>
-              <div>
-                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#2F6B2F]">
-                  {verdict?.ai_powered ? 'Gemini AI Head-to-Head Verdict' : 'Multi-Factor Aspect Verdict'}
-                </span>
-                <h2 className="text-[22px] font-extrabold text-[#1F2A1F]">
-                  {verdict ? verdict.headline : `${evaluated.find((e) => e.rank === 1)?.dest.name} leads your comparison`}
-                </h2>
-              </div>
+              <h2 className="text-[22px] font-extrabold text-[#1F2A1F]">
+                {verdict ? verdict.headline : `${evaluated.find((e) => e.rank === 1)?.dest.name} leads your comparison`}
+              </h2>
             </div>
             {verdictLoading && (
               <span className="inline-flex items-center gap-2 rounded-full bg-[#EAF7E6] px-3.5 py-1.5 text-[13px] font-semibold text-[#145219]">
